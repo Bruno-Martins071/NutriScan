@@ -61,3 +61,11 @@
 - Navegação da Home para o Perfil pelo chip do topo e pela barra inferior.
 - Home passa a exibir a inicial e as restrições do perfil salvo.
 - Widgets reutilizáveis de cabeçalho de página, card de seção, faixa informativa, botão principal e avatar.
+
+## [26/11/2026]
+
+### Adicionado
+- Telas de Histórico (F07): leituras agrupadas por dia (Hoje, Ontem, data), selos Seguro/Atenção/Contém alergênico, deslizar para apagar e "Desfazer", salvas em banco local próprio (nutriscan_history.db).
+- Navegação da home para o histórico pelo botão Histórico da barra inferior.
+- Cores de "Atenção" (warningStrong/warningSoft/warningDeep) em AppColors e estilo lightCaption em AppTextStyles, usados pelo Histórico sobre o tema claro (AppTheme.light).
+- Testes do histórico (controller, banco local e tela).

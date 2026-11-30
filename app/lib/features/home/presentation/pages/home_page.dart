@@ -61,6 +61,10 @@ class _HomePageState extends State<HomePage> {
     await _loadProfile();
   }
 
+  void _openHistory() {
+    Navigator.of(context).pushNamed(AppRoutes.history);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -90,6 +94,7 @@ class _HomePageState extends State<HomePage> {
                   child: HomeBottomBar(
                     restrictionsLabel: _restrictionsLabel,
                     onProfileTap: _openProfile,
+                    onHistoryTap: _openHistory,
                   ),
                 ),
               ],
