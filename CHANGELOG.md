@@ -50,3 +50,10 @@
 - Reorganização da estrutura de pastas e arquivos do projeto.
 - Implementação da tela inicial do aplicativo, incluindo a funcionalidade de leitura de código de barras.
 - Implementação internet status.
+
+## [23/11/2026]
+
+### Adicionado
+- Implementação do motor de verificação de alérgenos, cruzando os ingredientes do produto com as alergias do perfil.
+- Leitura de código de barras na tela inicial com mobile_scanner (ML Kit).
+- Consulta do produto no Open Food Facts com cache local para uso offline.

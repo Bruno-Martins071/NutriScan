@@ -1,6 +1,9 @@
-import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
+import 'package:mobile_scanner/mobile_scanner.dart';
 
+import '../../../../core/di/dependencies.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../allergen_check/presentation/widgets/allergen_result_sheet.dart';
 import '../widgets/camera_preview_background.dart';
 import '../widgets/home_bottom_bar.dart';
 import '../widgets/home_top_bar.dart';
@@ -20,14 +23,28 @@ class _HomePageState extends State<HomePage> {
   static const String _profileInitial = 'A';
   static const String _restrictionsLabel = 'Glúten · Lactose';
 
-  CameraLensDirection _lensDirection = CameraLensDirection.back;
+  CameraFacing _facing = CameraFacing.back;
+  bool _showingResult = false;
 
   void _switchCamera() {
     setState(() {
-      _lensDirection = _lensDirection == CameraLensDirection.back
-          ? CameraLensDirection.front
-          : CameraLensDirection.back;
+      _facing = _facing == CameraFacing.back
+          ? CameraFacing.front
+          : CameraFacing.back;
     });
+  }
+
+  Future<void> _onBarcodeDetected(String barcode) async {
+    if (_showingResult) return;
+    _showingResult = true;
+
+    final check = Dependencies.checkBarcodeAllergens(barcode);
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.surface,
+      builder: (_) => AllergenResultSheet(barcode: barcode, check: check),
+    );
+    _showingResult = false;
   }
 
   @override
@@ -36,7 +53,10 @@ class _HomePageState extends State<HomePage> {
       body: Stack(
         fit: StackFit.expand,
         children: [
-          CameraPreviewBackground(lensDirection: _lensDirection),
+          CameraPreviewBackground(
+            facing: _facing,
+            onBarcodeDetected: _onBarcodeDetected,
+          ),
           SafeArea(
             child: Column(
               children: [
