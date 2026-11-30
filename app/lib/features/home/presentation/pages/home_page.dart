@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
-import '../../../../core/di/dependencies.dart';
+import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../allergen_check/domain/usecases/check_barcode_allergens.dart';
 import '../../../allergen_check/presentation/widgets/allergen_result_sheet.dart';
+import '../../../profile/domain/entities/user_profile.dart';
+import '../../../profile/domain/repositories/profile_repository.dart';
 import '../widgets/camera_preview_background.dart';
 import '../widgets/home_bottom_bar.dart';
 import '../widgets/home_top_bar.dart';
@@ -12,19 +15,47 @@ import '../widgets/scan_frame.dart';
 import '../widgets/scan_hint.dart';
 
 class HomePage extends StatefulWidget {
-  const HomePage({super.key});
+  const HomePage({
+    super.key,
+    required this.repository,
+    required this.checkBarcode,
+  });
+
+  final ProfileRepository repository;
+  final Future<BarcodeCheck> Function(String barcode) checkBarcode;
 
   @override
   State<HomePage> createState() => _HomePageState();
 }
 
 class _HomePageState extends State<HomePage> {
-  // Dados mockados
-  static const String _profileInitial = 'A';
-  static const String _restrictionsLabel = 'Glúten · Lactose';
+  static const String _emptyProfileLabel = 'Monte seu perfil';
 
   CameraFacing _facing = CameraFacing.back;
+  UserProfile? _profile;
   bool _showingResult = false;
+
+  String get _profileInitial => _profile?.initial ?? '';
+
+  String get _restrictionsLabel {
+    final label = _profile?.restrictionsLabel() ?? '';
+    return label.isEmpty ? _emptyProfileLabel : label;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _loadProfile();
+  }
+
+  Future<void> _loadProfile() async {
+    try {
+      final profile = await widget.repository.getProfile();
+      if (mounted) setState(() => _profile = profile);
+    } catch (_) {
+      if (mounted) setState(() => _profile = null);
+    }
+  }
 
   void _switchCamera() {
     setState(() {
@@ -38,13 +69,22 @@ class _HomePageState extends State<HomePage> {
     if (_showingResult) return;
     _showingResult = true;
 
-    final check = Dependencies.checkBarcodeAllergens(barcode);
+    final check = widget.checkBarcode(barcode);
     await showModalBottomSheet<void>(
       context: context,
       backgroundColor: AppColors.surface,
       builder: (_) => AllergenResultSheet(barcode: barcode, check: check),
     );
     _showingResult = false;
+  }
+
+  Future<void> _openProfile() async {
+    await Navigator.of(context).pushNamed(AppRoutes.profile);
+    await _loadProfile();
+  }
+
+  void _openHistory() {
+    Navigator.of(context).pushNamed(AppRoutes.history);
   }
 
   @override
@@ -65,6 +105,7 @@ class _HomePageState extends State<HomePage> {
                   profileInitial: _profileInitial,
                   restrictionsLabel: _restrictionsLabel,
                   onSwitchCameraTap: _switchCamera,
+                  onProfileTap: _openProfile,
                 ),
                 const Spacer(flex: 3),
                 const ScanFrame(),
@@ -73,9 +114,13 @@ class _HomePageState extends State<HomePage> {
                 const Spacer(flex: 2),
                 const ManualEntryButton(),
                 const Spacer(flex: 1),
-                const Padding(
-                  padding: EdgeInsets.fromLTRB(16, 0, 16, 16),
-                  child: HomeBottomBar(restrictionsLabel: _restrictionsLabel),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                  child: HomeBottomBar(
+                    restrictionsLabel: _restrictionsLabel,
+                    onProfileTap: _openProfile,
+                    onHistoryTap: _openHistory,
+                  ),
                 ),
               ],
             ),

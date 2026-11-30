@@ -51,9 +51,34 @@
 - Implementação da tela inicial do aplicativo, incluindo a funcionalidade de leitura de código de barras.
 - Implementação internet status.
 
+## [10/11/2026]
+
+### Adicionado
+- Implementação da tela de Perfil do usuário, com as versões "Monte seu perfil" (primeiro uso) e "Perfil" (edição).
+- Cadastro das alergias e intolerâncias básicas como dados iniciais do banco local (SQLite).
+- Vínculo das alergias, das restrições personalizadas e da opção "Avisar sobre traços" ao perfil do usuário.
+- Sugestões ao digitar uma restrição personalizada, por nome ou nome alternativo (ex.: tartrazina sugere "Corante amarelo").
+- Navegação da Home para o Perfil pelo chip do topo e pela barra inferior.
+- Home passa a exibir a inicial e as restrições do perfil salvo.
+- Widgets reutilizáveis de cabeçalho de página, card de seção, faixa informativa, botão principal e avatar.
+
 ## [23/11/2026]
 
 ### Adicionado
 - Implementação do motor de verificação de alérgenos, cruzando os ingredientes do produto com as alergias do perfil.
 - Leitura de código de barras na tela inicial com mobile_scanner (ML Kit).
 - Consulta do produto no Open Food Facts com cache local para uso offline.
+
+## [26/11/2026]
+
+### Adicionado
+- Telas de Histórico (F07): leituras agrupadas por dia (Hoje, Ontem, data), selos Seguro/Atenção/Contém alergênico, deslizar para apagar e "Desfazer", salvas em banco local próprio (nutriscan_history.db).
+- Navegação da home para o histórico pelo botão Histórico da barra inferior.
+- Cores de "Atenção" (warningStrong/warningSoft/warningDeep) em AppColors e estilo lightCaption em AppTextStyles, usados pelo Histórico sobre o tema claro (AppTheme.light).
+- Testes do histórico (controller, banco local e tela).
+
+## [30/11/2026]
+
+### Adicionado
+- Integração do motor de verificação de alérgenos com o perfil salvo e com o histórico: cada leitura analisada é registrada no histórico com o resultado do semáforo.
+- Unificação da injeção de dependências em AppDependencies.

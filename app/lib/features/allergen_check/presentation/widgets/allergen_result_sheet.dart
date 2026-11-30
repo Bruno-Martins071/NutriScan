@@ -4,8 +4,8 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
-import '../../../product/domain/entities/product.dart';
 import '../../domain/entities/allergen_check_result.dart';
+import '../../domain/usecases/check_barcode_allergens.dart';
 
 class AllergenResultSheet extends StatelessWidget {
   const AllergenResultSheet({
@@ -15,7 +15,7 @@ class AllergenResultSheet extends StatelessWidget {
   });
 
   final String barcode;
-  final Future<({Product? product, AllergenCheckResult result})> check;
+  final Future<BarcodeCheck> check;
 
   @override
   Widget build(BuildContext context) {
