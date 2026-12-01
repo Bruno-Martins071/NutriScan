@@ -39,11 +39,28 @@ class ProductLocalDataSource {
     return rows.isEmpty ? null : ProductModel.fromMap(rows.first);
   }
 
-  Future<void> save(Product product) async {
+  Future<void> save(Product product, {bool pendingShare = false}) async {
     final db = await _db;
     await db.insert('products', {
       ...ProductModel.toMap(product),
+      'pending_share': pendingShare ? 1 : 0,
       'updated_at': DateTime.now().toIso8601String(),
     }, conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
+  Future<List<Product>> findPendingShare() async {
+    final db = await _db;
+    final rows = await db.query('products', where: 'pending_share = 1');
+    return rows.map(ProductModel.fromMap).toList();
+  }
+
+  Future<void> markShared(Product product) async {
+    final db = await _db;
+    await db.update(
+      'products',
+      {'pending_share': 0},
+      where: 'barcode = ? AND ingredients_text = ?',
+      whereArgs: [product.barcode, product.ingredientsText],
+    );
   }
 }

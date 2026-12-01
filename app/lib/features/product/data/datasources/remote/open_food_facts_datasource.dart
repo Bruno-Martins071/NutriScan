@@ -11,7 +11,8 @@ class OpenFoodFactsDataSource {
 
   static const String _host = 'world.openfoodfacts.org';
   static const String _fields =
-      'product_name,brands,lang,ingredients_text,ingredients_text_pt,'
+      'product_name,product_name_pt,product_name_en,generic_name_pt,'
+      'generic_name,brands,lang,ingredients_text,ingredients_text_pt,'
       'allergens_tags,traces_tags';
   static const Duration _timeout = Duration(seconds: 10);
 

@@ -25,6 +25,7 @@ class ProductRepositoryImpl implements ProductRepository {
   final SharedProductDataSource _sharedDataSource;
   final AccountRepository _accountRepository;
   final Future<bool> Function() _isOnline;
+  Future<void> _pendingSync = Future.value();
 
   @override
   Future<Product?> findByBarcode(String barcode) async {
@@ -41,8 +42,37 @@ class ProductRepositoryImpl implements ProductRepository {
 
   @override
   Future<void> contribute(Product product) async {
-    await _localDataSource.save(product);
-    await _share(product);
+    await _localDataSource.save(product, pendingShare: true);
+    unawaited(syncContributions());
+  }
+
+  @override
+  Future<void> syncContributions() {
+    return _pendingSync = _pendingSync.then((_) => _sharePending());
+  }
+
+  Future<void> _sharePending() async {
+    try {
+      final pending = await _localDataSource.findPendingShare();
+      if (pending.isEmpty) return;
+
+      final contributorId = await _accountRepository.signIn();
+      if (contributorId == null) return;
+
+      for (final product in pending) {
+        await _sharedDataSource
+            .save(product, contributorId: contributorId)
+            .timeout(_shareTimeout);
+        await _localDataSource.markShared(product);
+      }
+    } catch (error, stackTrace) {
+      developer.log(
+        'Falha ao compartilhar os produtos pendentes',
+        name: 'ProductRepositoryImpl',
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
   }
 
   Future<Product?> _fetch(String barcode) async {
@@ -57,18 +87,6 @@ class ProductRepositoryImpl implements ProductRepository {
       'Falha ao consultar a base colaborativa',
     );
     return shared != null && _hasIngredients(shared) ? shared : official;
-  }
-
-  Future<void> _share(Product product) async {
-    final contributorId = await _accountRepository.signIn();
-    if (contributorId == null) return;
-
-    await _guarded(
-      () => _sharedDataSource
-          .save(product, contributorId: contributorId)
-          .timeout(_shareTimeout),
-      'Falha ao compartilhar o produto',
-    );
   }
 
   Future<T?> _guarded<T>(Future<T?> Function() action, String message) async {

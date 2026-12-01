@@ -120,6 +120,29 @@ void main() {
     expect(failed, isNull);
   });
 
+  test('usa o nome em outro campo quando product_name vem vazio', () async {
+    final product = await repository(
+      () async => http.Response.bytes(
+        utf8.encode(
+          jsonEncode({
+            'code': _barcode,
+            'status': 1,
+            'product': {
+              'product_name': '',
+              'product_name_pt': 'Chocolate Bar',
+              'product_name_en': 'Crunch',
+              'brands': 'Nestlé',
+              'lang': 'fr',
+            },
+          }),
+        ),
+        200,
+      ),
+    ).findByBarcode(_barcode);
+
+    expect(product!.name, 'Chocolate Bar');
+  });
+
   group('base colaborativa', () {
     const typed = Product(
       barcode: _barcode,
@@ -169,7 +192,9 @@ void main() {
     );
 
     test('contribuição salva no aparelho e compartilha com o autor', () async {
-      await repository(notFound).contribute(typed);
+      final contributing = repository(notFound);
+      await contributing.contribute(typed);
+      await contributing.syncContributions();
       final cached = await repository(
         notFound,
         online: false,
@@ -181,20 +206,91 @@ void main() {
       expect(requests, 0);
     });
 
-    test('contribuição fica só no aparelho sem conta ou com falha', () async {
-      account.userId = null;
-      await repository(notFound).contribute(typed);
+    test(
+      'contribuição sem conta fica no aparelho e é enviada depois',
+      () async {
+        account.userId = null;
+        final contributing = repository(notFound);
+        await contributing.contribute(typed);
+        await contributing.syncContributions();
+        final cached = await repository(
+          notFound,
+          online: false,
+        ).findByBarcode(_barcode);
+
+        expect(shared.stored, isEmpty);
+        expect(cached!.ingredientsText, typed.ingredientsText);
+
+        account.userId = 'user-1';
+        await contributing.syncContributions();
+
+        expect(shared.stored[_barcode]!.ingredientsText, typed.ingredientsText);
+      },
+    );
+
+    test('reenvia a contribuição que falhou e não repete a enviada', () async {
+      shared.fail = true;
+      final contributing = repository(notFound);
+      await contributing.contribute(typed);
+      await contributing.syncContributions();
       expect(shared.stored, isEmpty);
 
-      account.userId = 'user-1';
-      shared.fail = true;
-      await repository(notFound).contribute(typed);
-      final cached = await repository(
-        notFound,
-        online: false,
-      ).findByBarcode(_barcode);
+      shared.fail = false;
+      await contributing.syncContributions();
+      shared.stored.clear();
+      await contributing.syncContributions();
 
-      expect(cached!.ingredientsText, typed.ingredientsText);
+      expect(shared.stored, isEmpty);
+      expect(shared.contributors[_barcode], 'user-1');
     });
+  });
+
+  test('atualiza o banco da versão 1 mantendo o cache', () async {
+    final path =
+        '${await databaseFactoryFfi.getDatabasesPath()}/products_upgrade_test.db';
+    await databaseFactoryFfi.deleteDatabase(path);
+    addTearDown(() => databaseFactoryFfi.deleteDatabase(path));
+
+    final legacy = await databaseFactoryFfi.openDatabase(
+      path,
+      options: OpenDatabaseOptions(
+        version: 1,
+        onCreate: (db, _) async {
+          await db.execute('''
+            CREATE TABLE products (
+              barcode TEXT PRIMARY KEY,
+              name TEXT NOT NULL DEFAULT '',
+              brand TEXT NOT NULL DEFAULT '',
+              ingredients_text TEXT NOT NULL DEFAULT '',
+              allergen_tags TEXT NOT NULL DEFAULT '',
+              trace_tags TEXT NOT NULL DEFAULT '',
+              updated_at TEXT NOT NULL
+            )
+          ''');
+          await db.insert('products', {
+            'barcode': _barcode,
+            'name': 'Leite Condensado',
+            'ingredients_text': 'Leite e açúcar.',
+            'updated_at': '2026-11-23',
+          });
+        },
+      ),
+    );
+    await legacy.close();
+
+    final upgraded = await ProductDatabase.open(
+      factory: databaseFactoryFfi,
+      path: path,
+    );
+    addTearDown(upgraded.close);
+    final dataSource = ProductLocalDataSource(
+      openDatabase: () async => upgraded,
+    );
+
+    expect(
+      (await dataSource.findByBarcode(_barcode))!.name,
+      'Leite Condensado',
+    );
+    expect(await dataSource.findPendingShare(), isEmpty);
   });
 }

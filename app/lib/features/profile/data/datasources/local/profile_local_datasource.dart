@@ -38,11 +38,36 @@ class ProfileLocalDataSource {
     return _readProfile(await _db);
   }
 
+  Future<UserProfile?> getProfilePendingAccountSync() async {
+    final db = await _db;
+    final users = await db.query(
+      'users',
+      where: 'account_synced = 0',
+      orderBy: 'id',
+      limit: 1,
+    );
+    return users.isEmpty ? null : UserProfileModel.fromMap(users.first);
+  }
+
+  Future<void> markAccountSynced(UserProfile profile) async {
+    final db = await _db;
+    await db.update(
+      'users',
+      {'account_synced': 1},
+      where: 'id = ? AND name = ? AND email = ?',
+      whereArgs: [profile.id, profile.name, profile.email],
+    );
+  }
+
   Future<UserProfile> saveProfile(UserProfile profile) async {
     final db = await _db;
     return db.transaction((txn) async {
       final now = DateTime.now().toIso8601String();
-      final values = {...UserProfileModel.toMap(profile), 'updated_at': now};
+      final values = {
+        ...UserProfileModel.toMap(profile),
+        'account_synced': 0,
+        'updated_at': now,
+      };
 
       final userId =
           profile.id ??

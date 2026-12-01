@@ -10,25 +10,61 @@ import '../../account/fakes/fake_account_repository.dart';
 void main() {
   setUpAll(sqfliteFfiInit);
 
-  test('salva o e-mail no aparelho e vincula nome e e-mail à conta', () async {
+  late FakeAccountRepository account;
+  late ProfileRepositoryImpl repository;
+
+  setUp(() async {
     final database = await ProfileDatabase.open(
       factory: databaseFactoryFfi,
       path: inMemoryDatabasePath,
     );
     addTearDown(database.close);
-    final account = FakeAccountRepository();
-    final repository = ProfileRepositoryImpl(
+    account = FakeAccountRepository();
+    repository = ProfileRepositoryImpl(
       ProfileLocalDataSource(openDatabase: () async => database),
       account,
     );
+  });
 
+  test('salva o e-mail no aparelho e vincula nome e e-mail à conta', () async {
     await repository.saveProfile(
       const UserProfile(name: 'Ana', email: 'ana@email.com'),
     );
+    await repository.syncAccount();
     final profile = await repository.getProfile();
 
     expect(profile!.email, 'ana@email.com');
     expect(account.savedAccounts, [(name: 'Ana', email: 'ana@email.com')]);
+  });
+
+  test('reenvia a conta que falhou e não repete a já sincronizada', () async {
+    account.failOnSave = true;
+    await repository.saveProfile(
+      const UserProfile(name: 'Ana', email: 'ana@email.com'),
+    );
+    await repository.syncAccount();
+    expect(account.savedAccounts, isEmpty);
+
+    account.failOnSave = false;
+    await repository.syncAccount();
+    await repository.syncAccount();
+
+    expect(account.savedAccounts, [(name: 'Ana', email: 'ana@email.com')]);
+  });
+
+  test('alterar o perfil deixa a conta pendente de novo', () async {
+    final saved = await repository.saveProfile(
+      const UserProfile(name: 'Ana', email: 'ana@email.com'),
+    );
+    await repository.syncAccount();
+
+    await repository.saveProfile(saved.copyWith(name: 'Ana Maria'));
+    await repository.syncAccount();
+
+    expect(account.savedAccounts.last, (
+      name: 'Ana Maria',
+      email: 'ana@email.com',
+    ));
   });
 
   test('atualiza o banco da versão 1 sem perder o perfil', () async {

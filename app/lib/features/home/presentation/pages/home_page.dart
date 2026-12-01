@@ -2,10 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../../../../core/routing/app_routes.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../allergen_check/domain/usecases/check_barcode_allergens.dart';
 import '../../../allergen_check/domain/usecases/contribute_product_ingredients.dart';
-import '../../../allergen_check/presentation/widgets/allergen_result_sheet.dart';
+import '../../../allergen_check/presentation/pages/allergen_result_page.dart';
 import '../../../profile/domain/entities/user_profile.dart';
 import '../../../profile/domain/repositories/profile_repository.dart';
 import '../widgets/camera_preview_background.dart';
@@ -73,17 +72,18 @@ class _HomePageState extends State<HomePage> {
     _showingResult = true;
 
     final check = widget.checkBarcode(barcode);
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.surface,
-      builder: (_) => AllergenResultSheet(
-        barcode: barcode,
-        check: check,
-        onSubmitIngredients: widget.submitIngredients,
+    final shouldOpenProfile = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => AllergenResultPage(
+          barcode: barcode,
+          check: check,
+          profile: _profile,
+          onSubmitIngredients: widget.submitIngredients,
+        ),
       ),
     );
     _showingResult = false;
+    if (shouldOpenProfile == true && mounted) await _openProfile();
   }
 
   Future<void> _openProfile() async {

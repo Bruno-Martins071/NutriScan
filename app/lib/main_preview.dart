@@ -54,6 +54,9 @@ class InMemoryProfileRepository implements ProfileRepository {
     );
     return _profile!;
   }
+
+  @override
+  Future<void> syncAccount() async {}
 }
 
 class ProfilePreviewApp extends StatefulWidget {

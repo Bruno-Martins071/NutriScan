@@ -52,4 +52,7 @@ class FakeProfileRepository implements ProfileRepository {
     this.profile = saved;
     return saved;
   }
+
+  @override
+  Future<void> syncAccount() async {}
 }

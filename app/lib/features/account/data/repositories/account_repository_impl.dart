@@ -19,17 +19,19 @@ class AccountRepositoryImpl implements AccountRepository {
   }
 
   @override
-  Future<void> saveAccount({
+  Future<bool> saveAccount({
     required String name,
     required String email,
   }) async {
     final userId = await signIn();
-    if (userId == null) return;
+    if (userId == null) return false;
 
     try {
       await _remoteDataSource.saveAccount(userId, name: name, email: email);
+      return true;
     } catch (error, stackTrace) {
       _logFailure('Falha ao salvar a conta no Firebase', error, stackTrace);
+      return false;
     }
   }
 
