@@ -4,26 +4,64 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/widgets/buttons/primary_button.dart';
+import '../../../product/domain/entities/product.dart';
 import '../../domain/entities/allergen_check_result.dart';
 import '../../domain/usecases/check_barcode_allergens.dart';
+import '../../domain/usecases/contribute_product_ingredients.dart';
+import 'ingredients_form.dart';
 
-class AllergenResultSheet extends StatelessWidget {
+class AllergenResultSheet extends StatefulWidget {
   const AllergenResultSheet({
     super.key,
     required this.barcode,
     required this.check,
+    this.onSubmitIngredients,
   });
 
   final String barcode;
   final Future<BarcodeCheck> check;
+  final IngredientsSubmission? onSubmitIngredients;
+
+  @override
+  State<AllergenResultSheet> createState() => _AllergenResultSheetState();
+}
+
+class _AllergenResultSheetState extends State<AllergenResultSheet> {
+  late Future<BarcodeCheck> _check = widget.check;
+  bool _isTypingIngredients = false;
+
+  void _submitIngredients(
+    Product? product,
+    String name,
+    String ingredientsText,
+  ) {
+    final submit = widget.onSubmitIngredients;
+    if (submit == null) return;
+
+    setState(() {
+      _isTypingIngredients = false;
+      _check = submit(
+        barcode: widget.barcode,
+        name: name,
+        brand: product?.brand ?? '',
+        ingredientsText: ingredientsText,
+      );
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
+      child: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(
+          24,
+          24,
+          24,
+          32 + MediaQuery.viewInsetsOf(context).bottom,
+        ),
         child: FutureBuilder(
-          future: check,
+          future: _check,
           builder: (context, snapshot) {
             if (snapshot.connectionState != ConnectionState.done) {
               return const SizedBox(
@@ -36,7 +74,7 @@ class AllergenResultSheet extends StatelessWidget {
 
             if (snapshot.hasError) {
               developer.log(
-                'Falha ao checar o código $barcode',
+                'Falha ao checar o código ${widget.barcode}',
                 name: 'AllergenResultSheet',
                 error: snapshot.error,
                 stackTrace: snapshot.stackTrace,
@@ -51,8 +89,20 @@ class AllergenResultSheet extends StatelessWidget {
                   status: AllergenCheckStatus.insufficientData,
                 );
             final productName = product == null || product.name.isEmpty
-                ? 'Código $barcode'
+                ? 'Código ${widget.barcode}'
                 : product.name;
+            final canTypeIngredients =
+                widget.onSubmitIngredients != null &&
+                result.status == AllergenCheckStatus.insufficientData;
+
+            if (_isTypingIngredients) {
+              return IngredientsForm(
+                initialName: product?.name ?? '',
+                onSubmit: (name, ingredientsText) =>
+                    _submitIngredients(product, name, ingredientsText),
+                onCancel: () => setState(() => _isTypingIngredients = false),
+              );
+            }
 
             return Column(
               mainAxisSize: MainAxisSize.min,
@@ -95,6 +145,14 @@ class AllergenResultSheet extends StatelessWidget {
                   Text(
                     alert.matchedTerms.join(', '),
                     style: AppTextStyles.body,
+                  ),
+                ],
+                if (canTypeIngredients) ...[
+                  const SizedBox(height: 20),
+                  PrimaryButton(
+                    label: 'Digitar ingredientes',
+                    onPressed: () =>
+                        setState(() => _isTypingIngredients = true),
                   ),
                 ],
               ],

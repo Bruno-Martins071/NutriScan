@@ -4,6 +4,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../allergen_check/domain/usecases/check_barcode_allergens.dart';
+import '../../../allergen_check/domain/usecases/contribute_product_ingredients.dart';
 import '../../../allergen_check/presentation/widgets/allergen_result_sheet.dart';
 import '../../../profile/domain/entities/user_profile.dart';
 import '../../../profile/domain/repositories/profile_repository.dart';
@@ -19,10 +20,12 @@ class HomePage extends StatefulWidget {
     super.key,
     required this.repository,
     required this.checkBarcode,
+    required this.submitIngredients,
   });
 
   final ProfileRepository repository;
   final Future<BarcodeCheck> Function(String barcode) checkBarcode;
+  final IngredientsSubmission submitIngredients;
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -72,8 +75,13 @@ class _HomePageState extends State<HomePage> {
     final check = widget.checkBarcode(barcode);
     await showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
       backgroundColor: AppColors.surface,
-      builder: (_) => AllergenResultSheet(barcode: barcode, check: check),
+      builder: (_) => AllergenResultSheet(
+        barcode: barcode,
+        check: check,
+        onSubmitIngredients: widget.submitIngredients,
+      ),
     );
     _showingResult = false;
   }

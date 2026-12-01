@@ -39,6 +39,28 @@ abstract final class ProductModel {
     );
   }
 
+  static Product fromFirestore(String barcode, Map<String, dynamic> data) {
+    return Product(
+      barcode: barcode,
+      name: (data['name'] as String?) ?? '',
+      brand: (data['brand'] as String?) ?? '',
+      ingredientsText: (data['ingredientsText'] as String?) ?? '',
+      allergenTags: _tags(data['allergenTags']),
+      traceTags: _tags(data['traceTags']),
+    );
+  }
+
+  static Map<String, Object?> toFirestore(Product product) {
+    return {
+      'barcode': product.barcode,
+      'name': product.name,
+      'brand': product.brand,
+      'ingredientsText': product.ingredientsText,
+      'allergenTags': product.allergenTags,
+      'traceTags': product.traceTags,
+    };
+  }
+
   static List<String> _tags(Object? value) =>
       value is List ? value.whereType<String>().toList() : const [];
 

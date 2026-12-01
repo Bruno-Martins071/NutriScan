@@ -14,6 +14,7 @@ abstract final class AppRoutes {
     home: (_) => HomePage(
       repository: AppDependencies.profileRepository,
       checkBarcode: AppDependencies.checkBarcodeAllergens.call,
+      submitIngredients: AppDependencies.contributeProductIngredients.call,
     ),
     profile: (_) => ProfilePage(repository: AppDependencies.profileRepository),
     history: (_) => HistoryPage(repository: AppDependencies.historyRepository),

@@ -15,6 +15,13 @@ Future<BarcodeCheck> _noCheck(String barcode) async => (
   ),
 );
 
+Future<BarcodeCheck> _noSubmission({
+  required String barcode,
+  required String name,
+  required String brand,
+  required String ingredientsText,
+}) => _noCheck(barcode);
+
 void main() {
   testWidgets('HomePage exibe os elementos principais do Figma', (
     tester,
@@ -31,7 +38,11 @@ void main() {
     );
     await tester.pumpWidget(
       MaterialApp(
-        home: HomePage(repository: repository, checkBarcode: _noCheck),
+        home: HomePage(
+          repository: repository,
+          checkBarcode: _noCheck,
+          submitIngredients: _noSubmission,
+        ),
       ),
     );
     await tester.pump();
@@ -60,6 +71,7 @@ void main() {
         home: HomePage(
           repository: FakeProfileRepository(),
           checkBarcode: _noCheck,
+          submitIngredients: _noSubmission,
         ),
       ),
     );

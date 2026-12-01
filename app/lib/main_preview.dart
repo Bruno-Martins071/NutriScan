@@ -109,6 +109,19 @@ class _ProfilePreviewAppState extends State<ProfilePreviewApp> {
                                         AllergenCheckStatus.insufficientData,
                                   ),
                                 ),
+                                submitIngredients:
+                                    ({
+                                      required barcode,
+                                      required name,
+                                      required brand,
+                                      required ingredientsText,
+                                    }) async => (
+                                      product: null,
+                                      result: const AllergenCheckResult(
+                                        status: AllergenCheckStatus
+                                            .insufficientData,
+                                      ),
+                                    ),
                               ),
                       ),
                     ),
