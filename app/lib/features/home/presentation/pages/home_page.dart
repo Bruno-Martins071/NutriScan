@@ -87,7 +87,11 @@ class _HomePageState extends State<HomePage> {
                 const SizedBox(height: 36),
                 const ScanHint(),
                 const Spacer(flex: 2),
-                const ManualEntryButton(),
+                ManualEntryButton(
+                  onTap: () => Navigator.of(context).pushNamed(
+                    AppRoutes.manualIngredients,
+                  ),
+                ),
                 const Spacer(flex: 1),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
