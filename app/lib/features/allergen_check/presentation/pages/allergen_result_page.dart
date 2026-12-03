@@ -21,13 +21,13 @@ class AllergenResultPage extends StatefulWidget {
   const AllergenResultPage({
     super.key,
     required this.barcode,
-    required this.check,
+    required this.checkBarcode,
     required this.profile,
     this.onSubmitIngredients,
   });
 
   final String barcode;
-  final Future<BarcodeCheck> check;
+  final Future<BarcodeCheck> Function(String barcode) checkBarcode;
   final UserProfile? profile;
   final IngredientsSubmission? onSubmitIngredients;
 
@@ -49,7 +49,31 @@ class _AllergenResultPageState extends State<AllergenResultPage> {
       'Seu perfil ainda não tem alergias ou intolerâncias. Cadastre as suas '
       'para o NutriScan analisar este produto.';
 
-  late Future<BarcodeCheck> _check = widget.check;
+  late Future<BarcodeCheck> _check = _withFallback(
+    Future.sync(() => widget.checkBarcode(widget.barcode)),
+  );
+
+  Future<BarcodeCheck> _withFallback(
+    Future<BarcodeCheck> check, {
+    Product? product,
+  }) async {
+    try {
+      return await check;
+    } catch (error, stackTrace) {
+      developer.log(
+        'Falha ao checar o código ${widget.barcode}',
+        name: 'AllergenResultPage',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      return (
+        product: product,
+        result: const AllergenCheckResult(
+          status: AllergenCheckStatus.insufficientData,
+        ),
+      );
+    }
+  }
 
   Future<void> _typeIngredients(Product? product) async {
     final submit = widget.onSubmitIngredients;
@@ -73,11 +97,16 @@ class _AllergenResultPageState extends State<AllergenResultPage> {
             onSubmit: (name, ingredientsText) {
               Navigator.of(sheetContext).pop();
               setState(() {
-                _check = submit(
-                  barcode: widget.barcode,
-                  name: name,
-                  brand: product?.brand ?? '',
-                  ingredientsText: ingredientsText,
+                _check = _withFallback(
+                  Future.sync(
+                    () => submit(
+                      barcode: widget.barcode,
+                      name: name,
+                      brand: product?.brand ?? '',
+                      ingredientsText: ingredientsText,
+                    ),
+                  ),
+                  product: product,
                 );
               });
             },
@@ -126,21 +155,7 @@ class _AllergenResultPageState extends State<AllergenResultPage> {
           );
         }
 
-        if (snapshot.hasError) {
-          developer.log(
-            'Falha ao checar o código ${widget.barcode}',
-            name: 'AllergenResultPage',
-            error: snapshot.error,
-            stackTrace: snapshot.stackTrace,
-          );
-        }
-
-        final product = snapshot.data?.product;
-        final result =
-            snapshot.data?.result ??
-            const AllergenCheckResult(
-              status: AllergenCheckStatus.insufficientData,
-            );
+        final (:product, :result) = snapshot.requireData;
         final appearance = ResultAppearance.of(
           result.status,
           productFound: product != null,

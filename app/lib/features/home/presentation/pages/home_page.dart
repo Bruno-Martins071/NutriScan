@@ -71,12 +71,11 @@ class _HomePageState extends State<HomePage> {
     if (_showingResult) return;
     _showingResult = true;
 
-    final check = widget.checkBarcode(barcode);
     final shouldOpenProfile = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (_) => AllergenResultPage(
           barcode: barcode,
-          check: check,
+          checkBarcode: widget.checkBarcode,
           profile: _profile,
           onSubmitIngredients: widget.submitIngredients,
         ),
