@@ -6,6 +6,10 @@ Este documento tem como objetivo registrar a utilização de ferramentas de Inte
 
 A IA foi utilizada como ferramenta de apoio ao desenvolvimento, à revisão e à melhoria da qualidade do software, mantendo a validação humana das soluções propostas.
 
+IA's utilizadas:
+- ChatGPT (OpenAI)
+- Claude (Anthropic)
+
 ## 2. Aplicações da Inteligência Artificial
 
 ### 2.1. Testes unitários e de integração
