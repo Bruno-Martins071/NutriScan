@@ -134,3 +134,12 @@
 
 ### Removido
 - Chave "Avisar sobre traços" do perfil: o motor de análise não a lia, e "pode conter" sempre fica amarelo. A coluna `warn_about_traces` continua no banco, sem uso, para não exigir migração.
+
+## [03/12/2026]
+
+### Corrigido
+- Quase todo produto dava "NÃO DEU PARA CONFIRMAR": dos 145 produtos da base embutida, 138 ficavam amarelos por ingrediente não reconhecido. O motor agora lê o rótulo como ele é escrito: parênteses e colchetes ("minerais (carbonato de cálcio e ferro)"), a função do aditivo antes do nome ("emulsificante lecitina de soja", "regulador de acidez ácido cítrico"), "fermentos químicos: …", códigos INS, "enriquecida com ferro e ácido fólico", percentuais e quantidades.
+- Vocabulário de ingredientes reconhecidos ampliado de 26 para cerca de 500 nomes (vitaminas e minerais, fosfatos, conservadores, edulcorantes, espessantes, corantes, frutas, legumes, temperos e carnes), escolhidos pelos termos mais frequentes na base embutida e em uma amostra de 620 produtos brasileiros do Open Food Facts. A lista fica em `known_ingredients.dart`.
+- Ingredientes de origem incerta só impedem o verde para as alergias que podem esconder: "óleo vegetal" e "gordura vegetal" para soja, amendoim, castanhas e gergelim; "amido", "amido modificado", "maltodextrina" e "xarope de glicose" para glúten; "lecitina" para soja e ovo; corante caramelo para sulfitos; "gelatina" para peixe. Com restrição personalizada no perfil, todos bloqueiam.
+- Aromas e aromatizantes, "especiarias", "condimento preparado" e a função sem o nome do aditivo ("corante", "acidulante") continuam impedindo o verde.
+- "Ricota", "coalhada", "mussarela", "parmesão" e "cheddar" passam a contar como leite, e "farinha de rosca" como glúten. Antes davam amarelo.
