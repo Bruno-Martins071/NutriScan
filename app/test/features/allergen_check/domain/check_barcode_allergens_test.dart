@@ -114,14 +114,14 @@ void main() {
       expect(entry.scannedAt, testNow);
     });
 
-    test('produto sem o alergênico do perfil fica verde', () async {
+    test('lista com itens fora do vocabulario exige atencao', () async {
       profiles.profile = _glutenProfile;
 
       final check = await checkBarcode()(_chocolateCode);
 
-      expect(check.result.status, AllergenCheckStatus.safe);
+      expect(check.result.status, AllergenCheckStatus.insufficientData);
       expect(check.result.alerts, isEmpty);
-      expect(history.stored.single.verdict, HistoryVerdict.safe);
+      expect(history.stored.single.verdict, HistoryVerdict.attention);
     });
 
     test(

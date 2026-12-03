@@ -492,7 +492,7 @@ void main() {
     expect(find.textContaining('Não contém'), findsNothing);
   });
 
-  testWidgets('perfil que ignora traços não promete ausência de traços', (
+  testWidgets('resultado considera traços mesmo com aviso desativado', (
     tester,
   ) async {
     await pumpPage(
@@ -501,8 +501,7 @@ void main() {
       profile: _profile.copyWith(warnAboutTraces: false),
     );
 
-    expect(find.text('Não contém.'), findsNWidgets(2));
-    expect(find.textContaining('Sem traços declarados'), findsNothing);
+    expect(find.text('Não contém. Sem traços declarados.'), findsNWidgets(2));
   });
 
   testWidgets('botão voltar do cabeçalho fecha o resultado', (tester) async {

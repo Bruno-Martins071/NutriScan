@@ -297,7 +297,6 @@ class _AllergenResultPageState extends State<AllergenResultPage> {
         allergies:
             profile?.allergies ??
             result.alerts.map((alert) => alert.allergy).toList(),
-        checksTraces: profile?.warnAboutTraces ?? true,
         onShowIngredients:
             product == null || product.ingredientsText.trim().isEmpty
             ? null

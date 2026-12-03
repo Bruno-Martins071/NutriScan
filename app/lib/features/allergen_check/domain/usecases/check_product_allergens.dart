@@ -13,9 +13,31 @@ class CheckProductAllergens {
   final ProfileRepository _profileRepository;
   final AllergenRepository _allergenRepository;
 
-  static const String _negationMarker = 'nao contem';
+  // Complementa os nomes do catálogo para reconhecer listas de ingredientes.
+  // Texto sem um ingrediente identificável é inconclusivo.
+  static const _commonIngredients = [
+    'água',
+    'sal',
+    'açúcar',
+    'arroz',
+    'milho',
+    'polvilho',
+    'mandioca',
+    'batata',
+    'cacau',
+    'óleo',
+    'azeite',
+    'feijão',
+    'vinagre',
+  ];
   static final RegExp _markers = RegExp(
-    '$_negationMarker|pode conter|tracos de',
+    r'\b(nao (?:contem|ha|possui|inclui)|podem? conter|tracos de|contem|ha|possui|inclui|mas|porem|contudo|entretanto)\b',
+  );
+  // Sinais de que o texto é metadado ou de que falta parte da lista.
+  static final RegExp _incomplete = RegExp(
+    r'\b(nao (informad[oa]s?|declarad[oa]s?|disponivel|consta)|'
+    r'sem (dados|informac(?:ao|oes))|desconhecid[oa]s?|indisponivel|'
+    r'(?:outros|demais) ingredientes|a confirmar|incomplet[oa]s?|consult(?:e|ar) (?:o )?rotulo|etc)\b|\.{3}|…',
   );
 
   Future<AllergenCheckResult> call(Product? product) async {
@@ -59,8 +81,6 @@ class CheckProductAllergens {
         );
         continue;
       }
-      if (!profile.warnAboutTraces) continue;
-
       final foundTraces = _matchedTerms(traces, allergyTerms);
       if (foundTraces.isNotEmpty ||
           allergyTags.any(product.traceTags.contains)) {
@@ -75,7 +95,31 @@ class CheckProductAllergens {
     }
 
     if (alerts.isEmpty) {
-      return hasIngredients
+      final ingredientText = contains.replaceAll(
+        RegExp(r'\b(ingredientes?|alergenicos?)\b'),
+        '',
+      );
+      final entries = ingredientText
+          .split(RegExp(r'[,|]|\be\b|\s+-\s+'))
+          .where((entry) => RegExp(r'[a-z0-9]').hasMatch(entry));
+      final vocabulary = [
+        ..._commonIngredients,
+        ...terms.values.expand((v) => v),
+      ];
+      return !_incomplete.hasMatch(text) &&
+              entries.isNotEmpty &&
+              entries.every((entry) {
+                final ingredient = entry
+                    .trim()
+                    .replaceFirst(
+                      RegExp(r'^(?:farinha|bebida|oleo|amido) de '),
+                      '',
+                    )
+                    .replaceFirst(RegExp(r' (?:novo|integral|refinado)$'), '');
+                return vocabulary.any(
+                  (term) => TextNormalizer.normalize(term) == ingredient,
+                );
+              })
           ? const AllergenCheckResult(status: AllergenCheckStatus.safe)
           : insufficientData;
     }
@@ -96,7 +140,11 @@ class CheckProductAllergens {
       var start = 0;
       for (final marker in _markers.allMatches(sentence)) {
         target?.write('${sentence.substring(start, marker.start)} | ');
-        target = marker.group(0) == _negationMarker ? null : traces;
+        target = switch (marker.group(0)) {
+          final String marker when marker.startsWith('nao ') => null,
+          'pode conter' || 'podem conter' || 'tracos de' => traces,
+          _ => contains,
+        };
         start = marker.end;
       }
       target?.write('${sentence.substring(start)} | ');

@@ -18,7 +18,9 @@ class OpenFoodFactsDataSource {
 
   final http.Client _client;
 
-  Future<Product?> findByBarcode(String barcode) async {
+  Future<({Product product, bool hasDeclaredTags})?> findByBarcode(
+    String barcode,
+  ) async {
     final uri = Uri.https(_host, '/api/v2/product/$barcode', {
       'fields': _fields,
     });
@@ -32,6 +34,13 @@ class OpenFoodFactsDataSource {
 
     final product = body['product'];
     if (product is! Map<String, dynamic>) return null;
-    return ProductModel.fromOpenFoodFacts(barcode, product);
+    return (
+      product: ProductModel.fromOpenFoodFacts(barcode, product),
+      hasDeclaredTags: ['allergens_tags', 'traces_tags'].every(
+        (key) =>
+            product[key] is List &&
+            (product[key] as List).every((tag) => tag is String),
+      ),
+    );
   }
 }

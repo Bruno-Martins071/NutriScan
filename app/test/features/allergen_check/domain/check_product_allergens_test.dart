@@ -101,21 +101,65 @@ void main() {
     expect(result.alerts.single.isTrace, isTrue);
   });
 
-  test('não alerta traços quando o perfil desativa o aviso', () async {
+  test('traços continuam amarelos mesmo com aviso desativado', () async {
     final result = await _engine([_soy], warnAboutTraces: false)(
       'Farinha de arroz. Pode conter soja.',
     );
 
-    expect(result.status, AllergenCheckStatus.safe);
-    expect(result.alerts, isEmpty);
+    expect(result.status, AllergenCheckStatus.traces);
+    expect(result.alerts.single.isTrace, isTrue);
   });
 
+  test('declaração positiva reabre o escopo após negação ou traços', () async {
+    for (final text in [
+      'Não contém glúten, contém soja',
+      'Pode conter leite e contém soja',
+      'Arroz. Não contém glúten nem lactose, mas há soja',
+      'Não inclui trigo, porém possui soja',
+    ]) {
+      final result = await _engine([_soy])(text);
+      expect(result.status, AllergenCheckStatus.containsAllergen, reason: text);
+    }
+  });
+
+  test(
+    'listas ausentes ou parciais exigem atenção, preservando alertas positivos',
+    () async {
+      final engine = _engine([_soy]);
+      for (final text in [
+        'não informado',
+        'Ingredientes: sem informações',
+        'Arroz, etc.',
+        'Não contém leite',
+        'aguardando cadastro',
+        'Arroz, ingrediente desconhecido',
+        'Arroz e xyz',
+        'Arroz e outros ingredientes',
+        'Arroz - demais ingredientes a confirmar',
+      ]) {
+        expect(
+          (await engine(text)).status,
+          AllergenCheckStatus.insufficientData,
+          reason: text,
+        );
+      }
+      expect(
+        (await engine('Soja, etc.')).status,
+        AllergenCheckStatus.containsAllergen,
+      );
+    },
+  );
+
   test('ignora declarações de ausência', () async {
-    final result = await _engine([_gluten, _milk])(
+    final engine = _engine([_gluten, _milk]);
+    final original = await engine(
       'Arroz, sal, bebida sem leite. NÃO CONTÉM GLÚTEN.',
     );
-
-    expect(result.status, AllergenCheckStatus.safe);
+    expect(original.alerts, isEmpty);
+    expect(original.status, AllergenCheckStatus.insufficientData);
+    final known = await engine('Arroz, sal. NÃO CONTÉM GLÚTEN NEM LEITE.');
+    expect(known.alerts, isEmpty);
+    expect(known.status, AllergenCheckStatus.safe);
   });
 
   test('retorna seguro quando nenhum ingrediente conflita', () async {

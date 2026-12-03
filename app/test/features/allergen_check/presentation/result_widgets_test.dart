@@ -27,13 +27,11 @@ void main() {
       required AllergenCheckStatus status,
       List<AllergenAlert> alerts = const [],
       List<Allergy> allergies = const [_gluten, _lactose, _soy],
-      bool checksTraces = true,
       VoidCallback? onShowIngredients,
     }) => ResultReasonsCard(
       title: 'Por que',
       result: AllergenCheckResult(status: status, alerts: alerts),
       allergies: allergies,
-      checksTraces: checksTraces,
       onShowIngredients: onShowIngredients,
     );
 
@@ -153,18 +151,6 @@ void main() {
       expect(find.text('Não contém. Sem traços declarados.'), findsNWidgets(3));
       expect(find.textContaining('com outro nome no rótulo'), findsNothing);
       expect(find.textContaining('Na dúvida'), findsNothing);
-    });
-
-    testWidgets('perfil que ignora traços não promete ausência de traços', (
-      tester,
-    ) async {
-      await _pump(
-        tester,
-        card(status: AllergenCheckStatus.safe, checksTraces: false),
-      );
-
-      expect(find.text('Não contém.'), findsNWidgets(3));
-      expect(find.textContaining('Sem traços declarados'), findsNothing);
     });
 
     testWidgets('lista vazia de alergias mostra só o título', (tester) async {

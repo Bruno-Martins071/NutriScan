@@ -14,14 +14,12 @@ class ResultReasonsCard extends StatelessWidget {
     required this.title,
     required this.result,
     required this.allergies,
-    required this.checksTraces,
     this.onShowIngredients,
   });
 
   final String title;
   final AllergenCheckResult result;
   final List<Allergy> allergies;
-  final bool checksTraces;
   final VoidCallback? onShowIngredients;
 
   static const String _tracesNotice =
@@ -94,9 +92,7 @@ class ResultReasonsCard extends StatelessWidget {
           for (final allergy in clear)
             _ReasonRow(
               name: allergy.name,
-              description: checksTraces
-                  ? 'Não contém. Sem traços declarados.'
-                  : 'Não contém.',
+              description: 'Não contém. Sem traços declarados.',
               markerColor: AppColors.brandSoft,
               markerAsset: 'assets/icons/ic_mark_check.svg',
             ),
