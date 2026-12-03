@@ -26,10 +26,7 @@ class HistoryState {
 }
 
 /// Junta as leituras por dia, mantendo a ordem recebida.
-List<HistoryGroup> groupHistoryByDay(
-  List<HistoryEntry> entries,
-  DateTime now,
-) {
+List<HistoryGroup> groupHistoryByDay(List<HistoryEntry> entries, DateTime now) {
   final groups = <HistoryGroup>[];
   DateTime? currentDay;
 
@@ -49,9 +46,11 @@ String historyDayLabel(DateTime date, DateTime now) {
   final day = _dateOnly(date);
   final today = _dateOnly(now);
   // Datas em UTC só para contar dias: assim o horário de verão não interfere.
-  final daysAgo = DateTime.utc(today.year, today.month, today.day)
-      .difference(DateTime.utc(day.year, day.month, day.day))
-      .inDays;
+  final daysAgo = DateTime.utc(
+    today.year,
+    today.month,
+    today.day,
+  ).difference(DateTime.utc(day.year, day.month, day.day)).inDays;
 
   if (daysAgo == 0) return 'Hoje';
   if (daysAgo == 1) return 'Ontem';

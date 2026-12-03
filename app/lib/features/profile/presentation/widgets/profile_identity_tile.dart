@@ -8,12 +8,14 @@ class ProfileIdentityTile extends StatelessWidget {
   const ProfileIdentityTile({
     super.key,
     required this.name,
+    this.email = '',
     required this.initial,
     required this.avatarColor,
     required this.onTap,
   });
 
   final String name;
+  final String email;
   final String initial;
   final Color avatarColor;
   final VoidCallback onTap;
@@ -47,7 +49,7 @@ class ProfileIdentityTile extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const Text(
-                          'Nome (opcional)',
+                          'Nome e e-mail (opcional)',
                           style: TextStyle(
                             fontSize: 14,
                             height: 18 / 14,
@@ -67,6 +69,17 @@ class ProfileIdentityTile extends StatelessWidget {
                                 : AppColors.lightTextMuted,
                           ),
                         ),
+                        if (email.isNotEmpty)
+                          Text(
+                            email,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              height: 18 / 14,
+                              color: AppColors.lightTextSecondary,
+                            ),
+                          ),
                       ],
                     ),
                   ),

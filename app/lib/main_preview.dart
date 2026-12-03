@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'core/routing/app_routes.dart';
 import 'core/theme/app_colors.dart';
 import 'core/theme/app_theme.dart';
+import 'features/allergen_check/domain/entities/allergen_check_result.dart';
 import 'features/home/presentation/pages/home_page.dart';
 import 'features/profile/data/datasources/local/default_allergies.dart';
 import 'features/profile/data/datasources/local/restriction_suggestions.dart';
@@ -44,7 +45,11 @@ class InMemoryProfileRepository implements ProfileRepository {
         for (final allergy in profile.allergies)
           allergy.id != null
               ? allergy
-              : Allergy(id: _nextCustomId++, name: allergy.name, isCustom: true),
+              : Allergy(
+                  id: _nextCustomId++,
+                  name: allergy.name,
+                  isCustom: true,
+                ),
       ],
     );
     return _profile!;
@@ -73,41 +78,69 @@ class _ProfilePreviewAppState extends State<ProfilePreviewApp> {
         body: Padding(
           padding: const EdgeInsets.all(8),
           child: Center(
-          child: FittedBox(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 412,
-                height: 860,
-                clipBehavior: Clip.antiAlias,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(28),
-                  border: Border.all(color: AppColors.glassBorder, width: 6),
-                ),
-                child: Navigator(
-                  key: ValueKey(_version),
-                  initialRoute: AppRoutes.home,
-                  onGenerateRoute: (settings) => MaterialPageRoute(
-                    settings: settings,
-                    builder: (_) => settings.name == AppRoutes.profile
-                        ? ProfilePage(repository: _repository)
-                        : HomePage(repository: _repository),
+            child: FittedBox(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 412,
+                    height: 860,
+                    clipBehavior: Clip.antiAlias,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(28),
+                      border: Border.all(
+                        color: AppColors.glassBorder,
+                        width: 6,
+                      ),
+                    ),
+                    child: Navigator(
+                      key: ValueKey(_version),
+                      initialRoute: AppRoutes.home,
+                      onGenerateRoute: (settings) => MaterialPageRoute(
+                        settings: settings,
+                        builder: (_) => settings.name == AppRoutes.profile
+                            ? ProfilePage(repository: _repository)
+                            : HomePage(
+                                repository: _repository,
+                                checkBarcode: (_) async => (
+                                  product: null,
+                                  result: const AllergenCheckResult(
+                                    status:
+                                        AllergenCheckStatus.insufficientData,
+                                  ),
+                                ),
+                                submitIngredients:
+                                    ({
+                                      required barcode,
+                                      required name,
+                                      required brand,
+                                      required ingredientsText,
+                                    }) async => (
+                                      product: null,
+                                      result: const AllergenCheckResult(
+                                        status: AllergenCheckStatus
+                                            .insufficientData,
+                                      ),
+                                    ),
+                              ),
+                      ),
+                    ),
                   ),
-                ),
+                  const SizedBox(height: 12),
+                  TextButton.icon(
+                    onPressed: () => setState(() => _version++),
+                    icon: const Icon(
+                      Icons.refresh_rounded,
+                      color: AppColors.text,
+                    ),
+                    label: const Text(
+                      'Reiniciar o app (mantém o perfil salvo)',
+                      style: TextStyle(color: AppColors.text),
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 12),
-              TextButton.icon(
-                onPressed: () => setState(() => _version++),
-                icon: const Icon(Icons.refresh_rounded, color: AppColors.text),
-                label: const Text(
-                  'Reiniciar o app (mantém o perfil salvo)',
-                  style: TextStyle(color: AppColors.text),
-                ),
-              ),
-            ],
-          ),
-          ),
+            ),
           ),
         ),
       ),

@@ -1,7 +1,11 @@
-import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
+import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../../../../core/routing/app_routes.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../allergen_check/domain/usecases/check_barcode_allergens.dart';
+import '../../../allergen_check/domain/usecases/contribute_product_ingredients.dart';
+import '../../../allergen_check/presentation/widgets/allergen_result_sheet.dart';
 import '../../../profile/domain/entities/user_profile.dart';
 import '../../../profile/domain/repositories/profile_repository.dart';
 import '../widgets/camera_preview_background.dart';
@@ -12,9 +16,16 @@ import '../widgets/scan_frame.dart';
 import '../widgets/scan_hint.dart';
 
 class HomePage extends StatefulWidget {
-  const HomePage({super.key, required this.repository});
+  const HomePage({
+    super.key,
+    required this.repository,
+    required this.checkBarcode,
+    required this.submitIngredients,
+  });
 
   final ProfileRepository repository;
+  final Future<BarcodeCheck> Function(String barcode) checkBarcode;
+  final IngredientsSubmission submitIngredients;
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -23,8 +34,9 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   static const String _emptyProfileLabel = 'Monte seu perfil';
 
-  CameraLensDirection _lensDirection = CameraLensDirection.back;
+  CameraFacing _facing = CameraFacing.back;
   UserProfile? _profile;
+  bool _showingResult = false;
 
   String get _profileInitial => _profile?.initial ?? '';
 
@@ -50,10 +62,28 @@ class _HomePageState extends State<HomePage> {
 
   void _switchCamera() {
     setState(() {
-      _lensDirection = _lensDirection == CameraLensDirection.back
-          ? CameraLensDirection.front
-          : CameraLensDirection.back;
+      _facing = _facing == CameraFacing.back
+          ? CameraFacing.front
+          : CameraFacing.back;
     });
+  }
+
+  Future<void> _onBarcodeDetected(String barcode) async {
+    if (_showingResult) return;
+    _showingResult = true;
+
+    final check = widget.checkBarcode(barcode);
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.surface,
+      builder: (_) => AllergenResultSheet(
+        barcode: barcode,
+        check: check,
+        onSubmitIngredients: widget.submitIngredients,
+      ),
+    );
+    _showingResult = false;
   }
 
   Future<void> _openProfile() async {
@@ -71,7 +101,10 @@ class _HomePageState extends State<HomePage> {
       body: Stack(
         fit: StackFit.expand,
         children: [
-          CameraPreviewBackground(lensDirection: _lensDirection),
+          CameraPreviewBackground(
+            facing: _facing,
+            onBarcodeDetected: _onBarcodeDetected,
+          ),
           SafeArea(
             child: Column(
               children: [

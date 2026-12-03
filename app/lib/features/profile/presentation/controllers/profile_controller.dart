@@ -105,9 +105,17 @@ class ProfileController extends ChangeNotifier {
     _emit(_state.copyWith(warnAboutTraces: value));
   }
 
-  void updateIdentity({required String name, required int avatarColorIndex}) {
+  void updateIdentity({
+    required String name,
+    required String email,
+    required int avatarColorIndex,
+  }) {
     _emit(
-      _state.copyWith(name: name.trim(), avatarColorIndex: avatarColorIndex),
+      _state.copyWith(
+        name: name.trim(),
+        email: email.trim(),
+        avatarColorIndex: avatarColorIndex,
+      ),
     );
   }
 
@@ -136,6 +144,7 @@ class ProfileController extends ChangeNotifier {
     return UserProfile(
       id: _state.profileId,
       name: _state.name,
+      email: _state.email,
       avatarColorIndex: _state.avatarColorIndex,
       warnAboutTraces: _state.warnAboutTraces,
       allergies: [...selected, ...custom],
@@ -148,6 +157,7 @@ class ProfileController extends ChangeNotifier {
       status: ProfileStatus.ready,
       profileId: profile?.id,
       name: profile?.name ?? '',
+      email: profile?.email ?? '',
       avatarColorIndex: profile?.avatarColorIndex ?? 0,
       warnAboutTraces: profile?.warnAboutTraces ?? true,
       defaultAllergies: defaults,

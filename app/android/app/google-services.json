@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1096396920871",
+    "project_id": "nutriscan-d686a",
+    "storage_bucket": "nutriscan-d686a.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1096396920871:android:e8d4b64e749a5fb4951602",
+        "android_client_info": {
+          "package_name": "br.com.nutriscan.nutriscan"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBWK0kKfdX0wJCkgEGj5CnGkQNaVsJUEyk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

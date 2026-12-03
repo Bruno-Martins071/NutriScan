@@ -1,0 +1,20 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    match /products/{barcode} {
+      allow read: if true;
+      allow create, update: if request.auth != null
+        && request.resource.data.contributorId == request.auth.uid
+        && request.resource.data.barcode == barcode
+        && request.resource.data.ingredientsText is string
+        && request.resource.data.ingredientsText.size() > 0
+        && request.resource.data.ingredientsText.size() <= 5000;
+      allow delete: if false;
+    }
+  }
+}

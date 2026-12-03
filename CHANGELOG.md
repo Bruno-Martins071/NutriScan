@@ -62,6 +62,13 @@
 - Home passa a exibir a inicial e as restrições do perfil salvo.
 - Widgets reutilizáveis de cabeçalho de página, card de seção, faixa informativa, botão principal e avatar.
 
+## [23/11/2026]
+
+### Adicionado
+- Implementação do motor de verificação de alérgenos, cruzando os ingredientes do produto com as alergias do perfil.
+- Leitura de código de barras na tela inicial com mobile_scanner (ML Kit).
+- Consulta do produto no Open Food Facts com cache local para uso offline.
+
 ## [26/11/2026]
 
 ### Adicionado
@@ -69,3 +76,12 @@
 - Navegação da home para o histórico pelo botão Histórico da barra inferior.
 - Cores de "Atenção" (warningStrong/warningSoft/warningDeep) em AppColors e estilo lightCaption em AppTextStyles, usados pelo Histórico sobre o tema claro (AppTheme.light).
 - Testes do histórico (controller, banco local e tela).
+
+## [30/11/2026]
+
+### Adicionado
+- Integração do motor de verificação de alérgenos com o perfil salvo e com o histórico: cada leitura analisada é registrada no histórico com o resultado do semáforo.
+- Unificação da injeção de dependências em AppDependencies.
+- Integração com o Firebase: conta do usuário no Firebase Authentication, vinculada ao nome e ao e-mail do perfil, e base colaborativa de produtos no Cloud Firestore.
+- Digitação dos ingredientes na tela de resultado quando o produto não é encontrado ou vem sem ingredientes; o produto digitado é analisado e compartilhado com os outros usuários.
+- Campo de e-mail no perfil.

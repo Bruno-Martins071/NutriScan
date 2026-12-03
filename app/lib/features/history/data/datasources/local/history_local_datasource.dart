@@ -24,10 +24,7 @@ class HistoryLocalDataSource {
 
   Future<List<HistoryEntry>> getEntries() async {
     final db = await _db;
-    final rows = await db.query(
-      'history',
-      orderBy: 'scanned_at DESC, id DESC',
-    );
+    final rows = await db.query('history', orderBy: 'scanned_at DESC, id DESC');
     return rows.map(HistoryEntryModel.fromMap).toList();
   }
 
