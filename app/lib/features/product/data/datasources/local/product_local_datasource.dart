@@ -24,7 +24,9 @@ class ProductLocalDataSource {
     }
   }
 
-  Future<Product?> findByBarcode(String barcode) async {
+  Future<({Product product, DateTime? updatedAt})?> findByBarcode(
+    String barcode,
+  ) async {
     final db = await _db;
     final rows = await db.query(
       'products',
@@ -36,14 +38,18 @@ class ProductLocalDataSource {
       'findByBarcode($barcode): ${rows.firstOrNull ?? 'sem cache'}',
       name: 'ProductLocalDataSource',
     );
-    return rows.isEmpty ? null : ProductModel.fromMap(rows.first);
+    if (rows.isEmpty) return null;
+    return (
+      product: ProductModel.fromMap(rows.first),
+      updatedAt: DateTime.tryParse(rows.first['updated_at'] as String),
+    );
   }
 
-  Future<void> save(Product product) async {
+  Future<void> save(Product product, {DateTime? updatedAt}) async {
     final db = await _db;
     await db.insert('products', {
       ...ProductModel.toMap(product),
-      'updated_at': DateTime.now().toIso8601String(),
+      'updated_at': (updatedAt ?? DateTime.now()).toIso8601String(),
     }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 }
