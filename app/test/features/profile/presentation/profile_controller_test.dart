@@ -96,8 +96,7 @@ void main() {
         email: ' ana@email.com ',
         avatarColorIndex: 3,
       )
-      ..toggleAllergy(1)
-      ..setWarnAboutTraces(false);
+      ..toggleAllergy(1);
     controller.addCustomRestriction('Corante amarelo');
 
     expect(await controller.save(), isTrue);
@@ -105,7 +104,6 @@ void main() {
     final saved = repository.profile!;
     expect(saved.name, 'Ana');
     expect(saved.avatarColorIndex, 3);
-    expect(saved.warnAboutTraces, isFalse);
     expect(saved.allergies.map((allergy) => allergy.name), [
       'Glúten',
       'Corante amarelo',
@@ -133,6 +131,20 @@ void main() {
 
     expect(controller.state.selectedAllergyIds, {1});
     expect(controller.state.customRestrictions, isEmpty);
+  });
+
+  test('"Leite" digitado marca a alergia ao leite da lista', () async {
+    final controller = ProfileController(FakeProfileRepository());
+    await controller.load();
+
+    expect(controller.suggestionsFor('lei').map((item) => item.name), [
+      'Leite (proteína)',
+    ]);
+    expect(controller.addCustomRestriction(' leite '), isNull);
+
+    expect(controller.state.selectedAllergyIds, {3});
+    expect(controller.state.customRestrictions, isEmpty);
+    expect(controller.suggestionsFor('lei'), isEmpty);
   });
 
   test('sugere restrições pelo nome ou por nome alternativo', () async {

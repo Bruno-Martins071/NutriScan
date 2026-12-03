@@ -26,7 +26,17 @@ class ScanFrame extends StatelessWidget {
             ),
             child: const SizedBox.expand(),
           ),
-          const _ProductMock(),
+          // Só ilustração: acompanha o tamanho da moldura, não cresce com a
+          // fonte do sistema e não é lida pelo leitor de tela.
+          ExcludeSemantics(
+            child: MediaQuery.withNoTextScaling(
+              child: SizedBox(
+                width: _ProductMock.width * size / 300,
+                height: _ProductMock.height * size / 300,
+                child: const FittedBox(child: _ProductMock()),
+              ),
+            ),
+          ),
           const _Corner(alignment: Alignment.topLeft, quarterTurns: 0),
           const _Corner(alignment: Alignment.topRight, quarterTurns: 1),
           const _Corner(alignment: Alignment.bottomRight, quarterTurns: 2),
@@ -87,6 +97,9 @@ class _Laser extends StatelessWidget {
 class _ProductMock extends StatelessWidget {
   const _ProductMock();
 
+  static const double width = 220;
+  static const double height = 149;
+
   static const List<double> _barWidths = [
     9.5,
     8.5,
@@ -119,8 +132,8 @@ class _ProductMock extends StatelessWidget {
     return Transform.rotate(
       angle: 6 * math.pi / 180,
       child: Container(
-        width: 220,
-        height: 149,
+        width: width,
+        height: height,
         padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
         decoration: BoxDecoration(
           color: const Color(0xFFEFE9DC),

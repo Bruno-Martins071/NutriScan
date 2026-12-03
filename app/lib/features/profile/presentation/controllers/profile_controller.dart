@@ -47,9 +47,7 @@ class ProfileController extends ChangeNotifier {
     if (name.isEmpty) return emptyRestrictionMessage;
 
     final key = TextNormalizer.normalize(name);
-    final matchingDefault = _state.defaultAllergies
-        .where((allergy) => TextNormalizer.normalize(allergy.name) == key)
-        .firstOrNull;
+    final matchingDefault = _defaultAllergyNamed(name);
     if (matchingDefault != null) {
       _emit(
         _state.copyWith(
@@ -71,6 +69,22 @@ class ProfileController extends ChangeNotifier {
     return null;
   }
 
+  Allergy? _defaultAllergyNamed(String name) {
+    final key = TextNormalizer.normalize(name);
+    final code = _suggestions
+        .where((suggestion) => suggestion.allergyCode != null)
+        .where((suggestion) => suggestion.isNamed(name))
+        .firstOrNull
+        ?.allergyCode;
+    return _state.defaultAllergies
+        .where(
+          (allergy) =>
+              TextNormalizer.normalize(allergy.name) == key ||
+              (code != null && allergy.code == code),
+        )
+        .firstOrNull;
+  }
+
   List<RestrictionSuggestion> suggestionsFor(String query) {
     if (query.trim().length < minQueryLengthForSuggestions) return const [];
 
@@ -81,8 +95,18 @@ class ProfileController extends ChangeNotifier {
             TextNormalizer.normalize(suggestion.name),
           ),
         )
+        .where((suggestion) => !_isDefaultSelected(suggestion.allergyCode))
         .take(maxSuggestions)
         .toList();
+  }
+
+  bool _isDefaultSelected(String? code) {
+    if (code == null) return false;
+    return _state.defaultAllergies.any(
+      (allergy) =>
+          allergy.code == code &&
+          _state.selectedAllergyIds.contains(allergy.id),
+    );
   }
 
   bool _isCustomRestrictionAdded(String normalizedName) {
@@ -99,10 +123,6 @@ class ProfileController extends ChangeNotifier {
             .toList(),
       ),
     );
-  }
-
-  void setWarnAboutTraces(bool value) {
-    _emit(_state.copyWith(warnAboutTraces: value));
   }
 
   void updateIdentity({
@@ -146,7 +166,6 @@ class ProfileController extends ChangeNotifier {
       name: _state.name,
       email: _state.email,
       avatarColorIndex: _state.avatarColorIndex,
-      warnAboutTraces: _state.warnAboutTraces,
       allergies: [...selected, ...custom],
     );
   }
@@ -159,7 +178,6 @@ class ProfileController extends ChangeNotifier {
       name: profile?.name ?? '',
       email: profile?.email ?? '',
       avatarColorIndex: profile?.avatarColorIndex ?? 0,
-      warnAboutTraces: profile?.warnAboutTraces ?? true,
       defaultAllergies: defaults,
       selectedAllergyIds: {
         for (final allergy in allergies)

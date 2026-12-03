@@ -27,18 +27,25 @@ class HomeTopBar extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          const _ConnectionChip(),
-          Row(
-            children: [
-              _SwitchCameraButton(onTap: onSwitchCameraTap),
-              const SizedBox(width: 8),
-              GlassChip(
-                leadingPadding: 6,
-                leading: _Avatar(initial: profileInitial),
-                label: restrictionsLabel,
-                onTap: onProfileTap,
-              ),
-            ],
+          const Flexible(flex: 2, child: _ConnectionChip()),
+          const SizedBox(width: 8),
+          Flexible(
+            flex: 3,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _SwitchCameraButton(onTap: onSwitchCameraTap),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: GlassChip(
+                    leadingPadding: 6,
+                    leading: _Avatar(initial: profileInitial),
+                    label: restrictionsLabel,
+                    onTap: onProfileTap,
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
       ),

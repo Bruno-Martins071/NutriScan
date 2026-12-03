@@ -32,7 +32,14 @@ class GlassChip extends StatelessWidget {
             children: [
               leading,
               const SizedBox(width: 8),
-              Text(label, style: AppTextStyles.chip),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.chip,
+                ),
+              ),
             ],
           ),
         ),

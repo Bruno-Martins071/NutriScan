@@ -6,15 +6,35 @@ service cloud.firestore {
       allow read, write: if request.auth != null && request.auth.uid == userId;
     }
 
+    // Base colaborativa (RF10). Qualquer pessoa lê; o app nunca marca verde
+    // com estes dados (RNF16). Quem envia fica registrado em contributorId e
+    // só essa pessoa pode alterar o registro depois.
     match /products/{barcode} {
       allow read: if true;
-      allow create, update: if request.auth != null
-        && request.resource.data.contributorId == request.auth.uid
-        && request.resource.data.barcode == barcode
-        && request.resource.data.ingredientsText is string
-        && request.resource.data.ingredientsText.size() > 0
-        && request.resource.data.ingredientsText.size() <= 5000;
+      allow create: if isValidContribution(barcode);
+      allow update: if isValidContribution(barcode)
+        && resource.data.contributorId == request.auth.uid;
       allow delete: if false;
+    }
+
+    function isValidContribution(barcode) {
+      let data = request.resource.data;
+      return request.auth != null
+        && data.keys().hasOnly([
+          'barcode', 'name', 'brand', 'ingredientsText',
+          'allergenTags', 'traceTags', 'contributorId', 'updatedAt'
+        ])
+        && data.contributorId == request.auth.uid
+        && data.barcode == barcode
+        && barcode.matches('^[0-9]{8,14}$')
+        && data.ingredientsText is string
+        && data.ingredientsText.size() > 0
+        && data.ingredientsText.size() <= 5000
+        && data.name is string && data.name.size() <= 200
+        && data.brand is string && data.brand.size() <= 200
+        && data.allergenTags is list && data.allergenTags.size() <= 50
+        && data.traceTags is list && data.traceTags.size() <= 50
+        && data.updatedAt == request.time;
     }
   }
 }

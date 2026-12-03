@@ -1,3 +1,5 @@
+// Lactose vem do leite e pode levar resíduo de proteína; whey é soro de
+// leite e tem lactose. Por isso cada um aparece nas duas listas.
 const Map<String, List<String>> allergenTerms = {
   'gluten': [
     'Glúten',
@@ -14,6 +16,7 @@ const Map<String, List<String>> allergenTerms = {
     'Lactose',
     'Leite',
     'Lácteo',
+    'Whey',
     'Manteiga',
     'Queijo',
     'Iogurte',
@@ -22,6 +25,7 @@ const Map<String, List<String>> allergenTerms = {
   ],
   'milk_protein': [
     'Leite',
+    'Lactose',
     'Lácteo',
     'Caseína',
     'Caseinato',

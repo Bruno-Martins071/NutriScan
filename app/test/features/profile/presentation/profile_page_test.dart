@@ -43,7 +43,7 @@ void main() {
     for (final allergy in fakeDefaultAllergies) {
       expect(find.text(allergy.name), findsOneWidget);
     }
-    expect(find.text('Avisar sobre traços'), findsOneWidget);
+    expect(find.text('Avisar sobre traços'), findsNothing);
     expect(
       find.text('Marque pelo menos uma restrição para continuar'),
       findsOneWidget,
@@ -148,13 +148,11 @@ void main() {
     await pumpProfilePage(tester, repository);
 
     await tapVisible(tester, find.text('Soja'));
-    await tapVisible(tester, find.byType(Switch));
     await tester.tap(saveButton());
     await tester.pumpAndSettle();
 
     expect(repository.saveCalls, 1);
     expect(repository.profile!.allergies.single.name, 'Soja');
-    expect(repository.profile!.warnAboutTraces, isFalse);
     expect(find.text('Perfil salvo no aparelho.'), findsOneWidget);
   });
 

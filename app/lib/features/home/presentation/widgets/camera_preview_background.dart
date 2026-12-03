@@ -26,6 +26,8 @@ class _CameraPreviewBackgroundState extends State<CameraPreviewBackground> {
       BarcodeFormat.ean8,
       BarcodeFormat.upcA,
       BarcodeFormat.upcE,
+      // RF06: o conteúdo do QR é interpretado por ProductCode.
+      BarcodeFormat.qrCode,
     ],
   );
 

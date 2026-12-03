@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:developer' as developer;
 
+import 'package:flutter/foundation.dart';
+
 import '../../../../core/network/connectivity_status.dart';
 import '../../../account/domain/repositories/account_repository.dart';
 import '../../domain/entities/product.dart';
@@ -27,40 +29,86 @@ class ProductRepositoryImpl implements ProductRepository {
   final AccountRepository _accountRepository;
   final Future<bool> Function() _isOnline;
   Future<void> _pendingSync = Future.value();
+  final Set<String> _refreshing = {};
+  Future<void> _pendingRefreshes = Future.value();
 
   @override
   Future<Product?> findByBarcode(String barcode) async {
     final cached = await _localDataSource.findCachedByBarcode(barcode);
     final previous = cached?.product;
-    final updatedAt = cached?.updatedAt;
-    if (cached != null && cached.pendingShare) return cached.product;
-    if (previous != null &&
-        _hasIngredients(previous) &&
-        updatedAt != null &&
-        DateTime.now().difference(updatedAt) < _cacheLifetime) {
+    if (cached != null && cached.pendingShare) return previous;
+
+    // RNF07: o que já está no aparelho aparece na hora. Se estiver vencido, a
+    // revalidação roda em segundo plano e vale para as próximas leituras.
+    if (previous != null && _hasIngredients(previous)) {
+      if (_isStale(cached!.updatedAt)) _refreshInBackground(barcode);
       return previous;
     }
-    if (!await _isOnline()) return previous;
 
+    if (!await _isOnline()) return previous;
+    return _fetchAndCache(barcode, cached);
+  }
+
+  /// Termina quando as revalidações em segundo plano acabarem.
+  @visibleForTesting
+  Future<void> get pendingRefreshes => _pendingRefreshes;
+
+  bool _isStale(DateTime? updatedAt) =>
+      updatedAt == null ||
+      DateTime.now().difference(updatedAt) >= _cacheLifetime;
+
+  void _refreshInBackground(String barcode) {
+    if (!_refreshing.add(barcode)) return;
+
+    final refresh = () async {
+      try {
+        if (!await _isOnline()) return;
+        // Relê o cache: o usuário pode ter digitado ingredientes nesse meio-tempo.
+        final cached = await _localDataSource.findCachedByBarcode(barcode);
+        if (cached == null || cached.pendingShare) return;
+        await _fetchAndCache(barcode, cached);
+      } catch (error, stackTrace) {
+        developer.log(
+          'Falha ao revalidar o produto $barcode',
+          name: 'ProductRepositoryImpl',
+          error: error,
+          stackTrace: stackTrace,
+        );
+      } finally {
+        _refreshing.remove(barcode);
+      }
+    }();
+    _pendingRefreshes = Future.wait([_pendingRefreshes, refresh]);
+  }
+
+  Future<Product?> _fetchAndCache(
+    String barcode,
+    ({Product product, DateTime? updatedAt, bool pendingShare})? cached,
+  ) async {
+    final previous = cached?.product;
     final (fetched, canReplace) = await _fetch(barcode);
     if (fetched == null) return previous;
 
     final product = previous == null || canReplace
         ? fetched
         : _combine(previous, fetched);
-    // A consulta inconclusiva n?o renova o prazo de revalida??o.
+    // A consulta inconclusiva não renova o prazo de revalidação.
     await _localDataSource.save(
       product,
       updatedAt: canReplace || previous == null
           ? null
-          : updatedAt ?? DateTime.fromMillisecondsSinceEpoch(0),
+          : cached?.updatedAt ?? DateTime.fromMillisecondsSinceEpoch(0),
     );
     return product;
   }
 
   @override
   Future<void> contribute(Product product) async {
-    await _localDataSource.save(product, pendingShare: true);
+    // Toda contribuição foi digitada aqui, com o rótulo na mão.
+    await _localDataSource.save(
+      product.withSource(ProductSource.typedByUser),
+      pendingShare: true,
+    );
     unawaited(syncContributions());
   }
 
@@ -78,9 +126,14 @@ class ProductRepositoryImpl implements ProductRepository {
       if (contributorId == null) return;
 
       for (final product in pending) {
-        await _sharedDataSource
-            .save(product, contributorId: contributorId)
-            .timeout(_shareTimeout);
+        try {
+          await _sharedDataSource
+              .save(product, contributorId: contributorId)
+              .timeout(_shareTimeout);
+        } on SharedProductLocked {
+          // Outra pessoa já compartilhou este código. A lista digitada aqui
+          // continua valendo neste aparelho, mas não substitui a dela.
+        }
         await _localDataSource.markShared(product);
       }
     } catch (error, stackTrace) {
@@ -112,15 +165,24 @@ class ProductRepositoryImpl implements ProductRepository {
     return (_combine(official, shared), false);
   }
 
-  Product _combine(Product official, Product shared) {
-    final source = _hasIngredients(shared) ? shared : official;
+  /// Junta duas versões do produto. A lista de ingredientes vem da fonte
+  /// mais confiável que tiver uma (RNF16): o que a pessoa digitou aqui vale
+  /// mais que a base colaborativa. Empatadas, vale a mais nova ([newer]).
+  /// Os alergênicos declarados das duas são somados.
+  Product _combine(Product older, Product newer) {
+    final base = switch ((_hasIngredients(older), _hasIngredients(newer))) {
+      (true, true) => older.source.trust > newer.source.trust ? older : newer,
+      (true, false) => older,
+      _ => newer,
+    };
     return Product(
-      barcode: source.barcode,
-      name: source.name,
-      brand: source.brand,
-      ingredientsText: source.ingredientsText,
-      allergenTags: {...official.allergenTags, ...shared.allergenTags}.toList(),
-      traceTags: {...official.traceTags, ...shared.traceTags}.toList(),
+      barcode: base.barcode,
+      name: base.name,
+      brand: base.brand,
+      ingredientsText: base.ingredientsText,
+      allergenTags: {...older.allergenTags, ...newer.allergenTags}.toList(),
+      traceTags: {...older.traceTags, ...newer.traceTags}.toList(),
+      source: base.source,
     );
   }
 

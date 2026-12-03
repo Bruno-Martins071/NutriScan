@@ -14,7 +14,8 @@ class OpenFoodFactsDataSource {
       'product_name,product_name_pt,product_name_en,generic_name_pt,'
       'generic_name,brands,lang,ingredients_text,ingredients_text_pt,'
       'allergens_tags,traces_tags';
-  static const Duration _timeout = Duration(seconds: 10);
+  // RNF07: sem cache, a pessoa espera por esta consulta no corredor.
+  static const Duration _timeout = Duration(seconds: 4);
 
   final http.Client _client;
 

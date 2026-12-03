@@ -17,10 +17,13 @@ class HistoryController extends ChangeNotifier {
 
   List<HistoryGroup> get groups => groupHistoryByDay(_state.entries, _clock());
 
+  String readLabelFor(HistoryEntry entry) => historyReadLabel(entry, _clock());
+
   bool _disposed = false;
 
-  Future<void> load() async {
-    _emit(_state.copyWith(status: HistoryStatus.loading));
+  /// Com [showLoading] falso a lista atual continua na tela até a nova chegar.
+  Future<void> load({bool showLoading = true}) async {
+    if (showLoading) _emit(_state.copyWith(status: HistoryStatus.loading));
     try {
       final entries = await _repository.getEntries();
       _emit(HistoryState(status: HistoryStatus.ready, entries: entries));

@@ -5,7 +5,6 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../domain/entities/history_entry.dart';
 import '../state/history_state.dart';
 
-/// Cores, ícone e texto de cada resultado do semáforo.
 extension HistoryVerdictStyle on HistoryVerdict {
   String get label => switch (this) {
     HistoryVerdict.safe => 'Seguro',
@@ -38,7 +37,6 @@ extension HistoryVerdictStyle on HistoryVerdict {
   };
 }
 
-/// Cartão de uma leitura: ícone do semáforo, produto, marca · hora e selo.
 class HistoryTile extends StatelessWidget {
   const HistoryTile({super.key, required this.entry, this.onTap});
 
@@ -48,6 +46,10 @@ class HistoryTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final verdict = entry.verdict;
+    // Tela estreita ou fonte grande: o selo vai para baixo do nome (RNF08).
+    final compact =
+        MediaQuery.sizeOf(context).width < 360 ||
+        MediaQuery.textScalerOf(context).scale(1) > 1.15;
 
     return Material(
       color: AppColors.lightCard,
@@ -78,7 +80,7 @@ class HistoryTile extends StatelessWidget {
                   children: [
                     Text(
                       entry.productName,
-                      maxLines: 1,
+                      maxLines: compact ? 2 : 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         fontWeight: FontWeight.w600,
@@ -94,11 +96,25 @@ class HistoryTile extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: AppTextStyles.lightCaption,
                     ),
+                    if (compact) ...[
+                      const SizedBox(height: 6),
+                      VerdictBadge(verdict: verdict),
+                    ],
                   ],
                 ),
               ),
-              const SizedBox(width: 8),
-              VerdictBadge(verdict: verdict),
+              if (!compact) ...[
+                const SizedBox(width: 8),
+                VerdictBadge(verdict: verdict),
+              ],
+              if (onTap != null) ...[
+                const SizedBox(width: 4),
+                const Icon(
+                  Icons.chevron_right_rounded,
+                  size: 22,
+                  color: AppColors.lightTextSecondary,
+                ),
+              ],
             ],
           ),
         ),
@@ -133,7 +149,6 @@ class VerdictBadge extends StatelessWidget {
   }
 }
 
-/// Fundo vermelho "Apagar" que aparece ao deslizar o cartão para a esquerda.
 class DeleteSwipeBackground extends StatelessWidget {
   const DeleteSwipeBackground({super.key});
 

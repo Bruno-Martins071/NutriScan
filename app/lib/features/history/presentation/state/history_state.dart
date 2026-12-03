@@ -78,11 +78,27 @@ String historyDayLabel(DateTime date, DateTime now) {
 
 /// "Camil · 09:41" (ou só a hora quando não há marca).
 String historySubtitle(HistoryEntry entry) {
+  final time = _time(entry);
+  final brand = entry.brand.trim();
+  return brand.isEmpty ? time : '$brand · $time';
+}
+
+/// "Lido hoje às 09:41", "Lido ontem às 18:05" ou "Lido em Sáb, 21 nov às
+/// 11:20": cabeçalho do resultado reaberto pelo histórico.
+String historyReadLabel(HistoryEntry entry, DateTime now) {
+  final day = switch (historyDayLabel(entry.scannedAt.toLocal(), now)) {
+    'Hoje' => 'hoje',
+    'Ontem' => 'ontem',
+    final label => 'em $label',
+  };
+  return 'Lido $day às ${_time(entry)}';
+}
+
+String _time(HistoryEntry entry) {
   final time = entry.scannedAt.toLocal();
   final hh = time.hour.toString().padLeft(2, '0');
   final mm = time.minute.toString().padLeft(2, '0');
-  final brand = entry.brand.trim();
-  return brand.isEmpty ? '$hh:$mm' : '$brand · $hh:$mm';
+  return '$hh:$mm';
 }
 
 DateTime _dateOnly(DateTime value) =>

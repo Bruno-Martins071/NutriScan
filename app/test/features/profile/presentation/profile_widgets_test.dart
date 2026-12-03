@@ -12,7 +12,6 @@ import 'package:nutriscan/features/profile/presentation/widgets/custom_restricti
 import 'package:nutriscan/features/profile/presentation/widgets/profile_identity_sheet.dart';
 import 'package:nutriscan/features/profile/presentation/widgets/profile_identity_tile.dart';
 import 'package:nutriscan/features/profile/presentation/widgets/selectable_allergy_chip.dart';
-import 'package:nutriscan/features/profile/presentation/widgets/trace_warning_card.dart';
 
 Future<void> pumpInPage(WidgetTester tester, Widget child) {
   return tester.pumpWidget(
@@ -180,17 +179,6 @@ void main() {
     );
     expect(find.text('Ana'), findsOneWidget);
     expect(find.text('Editar'), findsOneWidget);
-  });
-
-  testWidgets('card de traços avisa a troca da chave', (tester) async {
-    bool? value;
-    await pumpInPage(
-      tester,
-      TraceWarningCard(value: true, onChanged: (changed) => value = changed),
-    );
-
-    await tester.tap(find.byType(Switch));
-    expect(value, isFalse);
   });
 
   testWidgets('painel do nome devolve o nome e a cor escolhidos', (

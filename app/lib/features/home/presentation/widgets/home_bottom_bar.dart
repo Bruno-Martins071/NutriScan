@@ -18,34 +18,45 @@ class HomeBottomBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Largura de texto de cada botão, descontando margens, bordas e ícone.
+    final textScale = MediaQuery.textScalerOf(context).scale(1);
+    final actionWidth = (MediaQuery.sizeOf(context).width - 58) / 2 - 24;
+    final showIcons = actionWidth - 50 >= 70 * textScale;
+
+    // Altura mínima, não fixa: cresce com a fonte do sistema (RNF08).
     return Container(
-      height: 80,
+      constraints: const BoxConstraints(minHeight: 80),
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
         color: AppColors.glassStrong,
         borderRadius: BorderRadius.circular(36),
         border: Border.all(color: AppColors.text.withValues(alpha: 0.1)),
       ),
-      child: Row(
-        children: [
-          Expanded(
-            child: _BottomAction(
-              icon: 'assets/icons/ic_history.svg',
-              title: 'Histórico',
-              subtitle: 'Últimas leituras',
-              onTap: onHistoryTap,
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: _BottomAction(
+                icon: 'assets/icons/ic_history.svg',
+                title: 'Histórico',
+                subtitle: 'Últimas leituras',
+                onTap: onHistoryTap,
+                showIcon: showIcons,
+              ),
             ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: _BottomAction(
-              icon: 'assets/icons/ic_profile.svg',
-              title: 'Perfil',
-              subtitle: restrictionsLabel,
-              onTap: onProfileTap,
+            const SizedBox(width: 10),
+            Expanded(
+              child: _BottomAction(
+                icon: 'assets/icons/ic_profile.svg',
+                title: 'Perfil',
+                subtitle: restrictionsLabel,
+                onTap: onProfileTap,
+                showIcon: showIcons,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -56,12 +67,14 @@ class _BottomAction extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.subtitle,
+    required this.showIcon,
     this.onTap,
   });
 
   final String icon;
   final String title;
   final String subtitle;
+  final bool showIcon;
   final VoidCallback? onTap;
 
   @override
@@ -77,14 +90,21 @@ class _BottomAction extends StatelessWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              SvgPicture.asset(icon, width: 40, height: 40),
-              const SizedBox(width: 10),
+              if (showIcon) ...[
+                SvgPicture.asset(icon, width: 40, height: 40),
+                const SizedBox(width: 10),
+              ],
               Flexible(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(title, style: AppTextStyles.actionTitle),
+                    Text(
+                      title,
+                      style: AppTextStyles.actionTitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                     const SizedBox(height: 2),
                     Text(
                       subtitle,

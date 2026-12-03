@@ -19,8 +19,18 @@ class CheckBarcodeAllergens {
   final CheckProductAllergens _checkProductAllergens;
   final RecordScan _recordScan;
 
-  Future<BarcodeCheck> call(String barcode) async {
+  /// Com [record] falso a análise não vira uma nova leitura no histórico:
+  /// é o caso de reabrir um item do próprio histórico.
+  Future<BarcodeCheck> call(String barcode, {bool record = true}) async {
     final product = await _productRepository.findByBarcode(barcode);
+    final result = await _checkProductAllergens(product);
+    if (record) await _record(product, result);
+    return (product: product, result: result);
+  }
+
+  /// Analisa um produto que não veio da base, como ingredientes digitados
+  /// sem código de barras, e registra a leitura no histórico.
+  Future<BarcodeCheck> checkProduct(Product product) async {
     final result = await _checkProductAllergens(product);
     await _record(product, result);
     return (product: product, result: result);

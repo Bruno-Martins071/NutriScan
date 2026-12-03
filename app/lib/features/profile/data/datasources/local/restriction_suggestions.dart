@@ -1,6 +1,58 @@
 import '../../../domain/entities/restriction_suggestion.dart';
 
 const List<RestrictionSuggestion> restrictionSuggestions = [
+  // "Leite" vai para a proteína do leite, que cobre também tudo o que a
+  // lactose cobre; é o lado seguro para quem não disse qual dos dois é.
+  RestrictionSuggestion(
+    name: 'Leite (proteína)',
+    allergyCode: 'milk_protein',
+    aliases: [
+      'Leite',
+      'Leite de vaca',
+      'Proteína do leite',
+      'Alergia ao leite',
+      'APLV',
+      'Caseína',
+      'Laticínios',
+      'Derivados de leite',
+    ],
+  ),
+  RestrictionSuggestion(
+    name: 'Lactose',
+    allergyCode: 'lactose',
+    aliases: ['Intolerância à lactose'],
+  ),
+  RestrictionSuggestion(
+    name: 'Glúten',
+    allergyCode: 'gluten',
+    aliases: ['Doença celíaca', 'Celíaco', 'Celíaca'],
+  ),
+  RestrictionSuggestion(name: 'Ovo', allergyCode: 'egg', aliases: ['Ovos']),
+  RestrictionSuggestion(
+    name: 'Amendoim',
+    allergyCode: 'peanut',
+    aliases: ['Amendoins'],
+  ),
+  RestrictionSuggestion(
+    name: 'Castanhas',
+    allergyCode: 'tree_nuts',
+    aliases: ['Castanha', 'Nozes', 'Oleaginosas'],
+  ),
+  RestrictionSuggestion(
+    name: 'Frutos do mar',
+    allergyCode: 'shellfish',
+    aliases: ['Crustáceos', 'Camarão'],
+  ),
+  RestrictionSuggestion(
+    name: 'Peixe',
+    allergyCode: 'fish',
+    aliases: ['Peixes'],
+  ),
+  RestrictionSuggestion(
+    name: 'Gergelim',
+    allergyCode: 'sesame',
+    aliases: ['Sésamo'],
+  ),
   RestrictionSuggestion(
     name: 'Corante amarelo',
     aliases: ['Tartrazina', 'Amarelo tartrazina', 'INS 102', 'E102'],

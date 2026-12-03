@@ -43,10 +43,15 @@ class ResultReasonsCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 12,
+              runSpacing: 4,
+              children: [
+                Text(
                   title,
                   style: const TextStyle(
                     fontFamily: AppTextStyles.fontFamily,
@@ -56,23 +61,23 @@ class ResultReasonsCard extends StatelessWidget {
                     color: AppColors.lightText,
                   ),
                 ),
-              ),
-              if (onShowIngredients != null)
-                GestureDetector(
-                  onTap: onShowIngredients,
-                  behavior: HitTestBehavior.opaque,
-                  child: const Text(
-                    'Ver ingredientes',
-                    style: TextStyle(
-                      fontFamily: AppTextStyles.fontFamily,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 14,
-                      height: 20 / 14,
-                      color: AppColors.brandStrong,
+                if (onShowIngredients != null)
+                  GestureDetector(
+                    onTap: onShowIngredients,
+                    behavior: HitTestBehavior.opaque,
+                    child: const Text(
+                      'Ver ingredientes',
+                      style: TextStyle(
+                        fontFamily: AppTextStyles.fontFamily,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 14,
+                        height: 20 / 14,
+                        color: AppColors.brandStrong,
+                      ),
                     ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
           for (final alert in contains)
             _ReasonRow(

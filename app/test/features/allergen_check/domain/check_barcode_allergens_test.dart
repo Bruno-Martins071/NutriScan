@@ -166,9 +166,37 @@ void main() {
       await expectLater(checkBarcode()(_chocolateCode), throwsStateError);
       expect(history.stored, isEmpty);
     });
+
+    test('reabrir pelo histórico analisa sem gravar nova leitura', () async {
+      final check = await checkBarcode()(_chocolateCode, record: false);
+
+      expect(check.result.status, AllergenCheckStatus.containsAllergen);
+      expect(history.stored, isEmpty);
+    });
   });
 
   group('ContributeProductIngredients', () {
+    test('sem código só analisa: não salva nem compartilha', () async {
+      final check = await contribute()(
+        barcode: '  ',
+        name: '',
+        brand: '',
+        ingredientsText: ' Aveia, mel, iogurte desidratado. ',
+      );
+
+      expect(products.contributions, isEmpty);
+      expect(
+        check.product?.ingredientsText,
+        'Aveia, mel, iogurte desidratado.',
+      );
+      expect(check.result.status, AllergenCheckStatus.containsAllergen);
+
+      final entry = history.stored.single;
+      expect(entry.productName, 'Produto digitado');
+      expect(entry.barcode, isNull);
+      expect(entry.verdict, HistoryVerdict.containsAllergen);
+    });
+
     test('salva o produto limpo e reanalisa pelo código', () async {
       final check = await contribute()(
         barcode: _unknownCode,

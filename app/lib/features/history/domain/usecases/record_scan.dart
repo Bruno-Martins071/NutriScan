@@ -17,17 +17,22 @@ class RecordScan {
     final verdict = _verdictFor(result.status);
     if (product == null || verdict == null) return;
 
+    final barcode = product.barcode.trim();
     await _historyRepository.addEntry(
       HistoryEntry(
-        productName: product.name.trim().isEmpty
-            ? 'Código ${product.barcode}'
-            : product.name.trim(),
+        productName: _nameFor(product.name.trim(), barcode),
         brand: product.brand.trim(),
         verdict: verdict,
         scannedAt: _clock(),
-        barcode: product.barcode,
+        // Ingredientes digitados sem código não têm como ser reabertos.
+        barcode: barcode.isEmpty ? null : barcode,
       ),
     );
+  }
+
+  String _nameFor(String name, String barcode) {
+    if (name.isNotEmpty) return name;
+    return barcode.isEmpty ? 'Produto digitado' : 'Código $barcode';
   }
 
   HistoryVerdict? _verdictFor(AllergenCheckStatus status) {
@@ -35,7 +40,8 @@ class RecordScan {
       AllergenCheckStatus.safe => HistoryVerdict.safe,
       AllergenCheckStatus.containsAllergen => HistoryVerdict.containsAllergen,
       AllergenCheckStatus.traces ||
-      AllergenCheckStatus.insufficientData => HistoryVerdict.attention,
+      AllergenCheckStatus.insufficientData ||
+      AllergenCheckStatus.unverified => HistoryVerdict.attention,
       AllergenCheckStatus.noRestrictions => null,
     };
   }

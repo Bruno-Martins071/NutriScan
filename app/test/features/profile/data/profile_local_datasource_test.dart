@@ -53,7 +53,6 @@ void main() {
         UserProfile(
           name: 'Ana',
           avatarColorIndex: 2,
-          warnAboutTraces: false,
           allergies: [
             defaults[0],
             defaults[1],
@@ -65,7 +64,6 @@ void main() {
       expect(saved.id, isNotNull);
       expect(saved.name, 'Ana');
       expect(saved.avatarColorIndex, 2);
-      expect(saved.warnAboutTraces, isFalse);
       expect(saved.allergies.map((allergy) => allergy.name), [
         'Glúten',
         'Lactose',

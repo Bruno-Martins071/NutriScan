@@ -12,6 +12,11 @@ const List<Allergy> fakeDefaultAllergies = [
 ];
 
 const List<RestrictionSuggestion> fakeRestrictionSuggestions = [
+  RestrictionSuggestion(
+    name: 'Leite (proteína)',
+    allergyCode: 'milk_protein',
+    aliases: ['Leite', 'APLV'],
+  ),
   RestrictionSuggestion(name: 'Corante amarelo', aliases: ['Tartrazina']),
   RestrictionSuggestion(name: 'Corante vermelho', aliases: ['Vermelho 40']),
   RestrictionSuggestion(name: 'Mostarda'),

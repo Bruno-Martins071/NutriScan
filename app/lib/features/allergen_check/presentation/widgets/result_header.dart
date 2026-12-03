@@ -11,11 +11,17 @@ class ResultHeader extends StatelessWidget {
     required this.appearance,
     required this.profile,
     required this.onBack,
+    this.readLabel = defaultReadLabel,
   });
+
+  static const String defaultReadLabel = 'Lido agora';
 
   final ResultAppearance appearance;
   final UserProfile? profile;
   final VoidCallback onBack;
+
+  /// Quando a leitura aconteceu, como "Lido agora" ou "Lido ontem às 09:41".
+  final String readLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -25,8 +31,9 @@ class ResultHeader extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        SizedBox(
-          height: 56,
+        // Altura mínima, não fixa: cresce com a fonte do sistema (RNF08).
+        ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 56),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Row(
@@ -59,6 +66,7 @@ class ResultHeader extends StatelessWidget {
                     children: [
                       Text(
                         'Resultado',
+                        textAlign: TextAlign.center,
                         style: TextStyle(
                           fontFamily: AppTextStyles.fontFamily,
                           fontWeight: FontWeight.w600,
@@ -69,7 +77,8 @@ class ResultHeader extends StatelessWidget {
                       ),
                       const SizedBox(height: 1),
                       Text(
-                        'Lido agora',
+                        readLabel,
+                        textAlign: TextAlign.center,
                         style: TextStyle(
                           fontFamily: AppTextStyles.fontFamily,
                           fontSize: 12,

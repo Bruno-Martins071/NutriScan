@@ -9,6 +9,7 @@ abstract final class ProductModel {
       ingredientsText: map['ingredients_text'] as String,
       allergenTags: _splitTags(map['allergen_tags'] as String),
       traceTags: _splitTags(map['trace_tags'] as String),
+      source: ProductSource.fromCode(map['source']),
     );
   }
 
@@ -20,6 +21,7 @@ abstract final class ProductModel {
       'ingredients_text': product.ingredientsText,
       'allergen_tags': product.allergenTags.join(','),
       'trace_tags': product.traceTags.join(','),
+      'source': product.source.code,
     };
   }
 
@@ -36,6 +38,7 @@ abstract final class ProductModel {
       ingredientsText: portuguese.trim().isNotEmpty ? portuguese : original,
       allergenTags: _tags(json['allergens_tags']),
       traceTags: _tags(json['traces_tags']),
+      source: ProductSource.official,
     );
   }
 
@@ -47,6 +50,8 @@ abstract final class ProductModel {
       ingredientsText: (data['ingredientsText'] as String?) ?? '',
       allergenTags: _tags(data['allergenTags']),
       traceTags: _tags(data['traceTags']),
+      // Quem lê a base colaborativa não sabe se a lista confere com o rótulo.
+      source: ProductSource.community,
     );
   }
 
@@ -60,6 +65,22 @@ abstract final class ProductModel {
       'traceTags': product.traceTags,
     };
   }
+
+  /// Formato da base embutida em `assets/data/products_seed.json`, que é uma
+  /// cópia do Open Food Facts.
+  static Product fromJson(Map<String, dynamic> json) {
+    return Product(
+      barcode: json['barcode'] as String,
+      name: (json['name'] as String?) ?? '',
+      brand: (json['brand'] as String?) ?? '',
+      ingredientsText: (json['ingredientsText'] as String?) ?? '',
+      allergenTags: _tags(json['allergenTags']),
+      traceTags: _tags(json['traceTags']),
+      source: ProductSource.official,
+    );
+  }
+
+  static Map<String, Object?> toJson(Product product) => toFirestore(product);
 
   static const List<String> _nameFields = [
     'product_name_pt',

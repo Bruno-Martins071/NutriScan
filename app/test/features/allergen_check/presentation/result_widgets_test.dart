@@ -174,6 +174,11 @@ void main() {
         tester,
         card(status: AllergenCheckStatus.safe, onShowIngredients: () => taps++),
       );
+      // Fica na ponta direita do cartão, como no Figma.
+      expect(
+        tester.getRect(find.text('Ver ingredientes')).right,
+        tester.getRect(find.byType(ResultReasonsCard)).right - 16,
+      );
       await tester.tap(find.text('Ver ingredientes'));
 
       expect(taps, 1);

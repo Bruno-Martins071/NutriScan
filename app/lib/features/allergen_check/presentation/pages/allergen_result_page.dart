@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:developer' as developer;
 
 import 'package:flutter/material.dart';
@@ -9,9 +10,12 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../../product/domain/entities/product.dart';
 import '../../../profile/domain/entities/user_profile.dart';
 import '../../domain/entities/allergen_check_result.dart';
+import '../../domain/usecases/breakdown_ingredients.dart';
 import '../../domain/usecases/check_barcode_allergens.dart';
 import '../../domain/usecases/contribute_product_ingredients.dart';
-import '../widgets/ingredients_form.dart';
+import '../../domain/usecases/find_typed_allergens.dart';
+import 'ingredients_detail_page.dart';
+import 'ingredients_entry_page.dart';
 import '../widgets/result_appearance.dart';
 import '../widgets/result_header.dart';
 import '../widgets/result_help_card.dart';
@@ -24,12 +28,24 @@ class AllergenResultPage extends StatefulWidget {
     required this.checkBarcode,
     required this.profile,
     this.onSubmitIngredients,
+    this.findTypedAllergens,
+    this.breakdownIngredients,
+    this.readLabel = ResultHeader.defaultReadLabel,
+    this.closeLabel = defaultCloseLabel,
   });
+
+  static const String defaultCloseLabel = 'Ler outro produto';
 
   final String barcode;
   final Future<BarcodeCheck> Function(String barcode) checkBarcode;
   final UserProfile? profile;
   final IngredientsSubmission? onSubmitIngredients;
+  final TypedAllergensFinder? findTypedAllergens;
+  final IngredientsBreakdownLoader? breakdownIngredients;
+
+  /// Textos que mudam quando o resultado é reaberto pelo histórico.
+  final String readLabel;
+  final String closeLabel;
 
   @override
   State<AllergenResultPage> createState() => _AllergenResultPageState();
@@ -45,6 +61,11 @@ class _AllergenResultPageState extends State<AllergenResultPage> {
       'Este produto está sem a lista de ingredientes. Sem dados, o NutriScan '
       'não marca verde. Digite os ingredientes do rótulo e a análise é feita '
       'na hora, sem internet.';
+  static const String _unverifiedMessage =
+      'Não achamos nada das suas restrições, mas esta lista de ingredientes '
+      'foi enviada por outra pessoa e não foi conferida. Na dúvida, o '
+      'NutriScan não marca verde. Confira o rótulo ou digite os ingredientes '
+      'dele para analisar.';
   static const String _noRestrictionsMessage =
       'Seu perfil ainda não tem alergias ou intolerâncias. Cadastre as suas '
       'para o NutriScan analisar este produto.';
@@ -54,6 +75,17 @@ class _AllergenResultPageState extends State<AllergenResultPage> {
   );
 
   Future<BarcodeCheck> _withFallback(
+    Future<BarcodeCheck> check, {
+    Product? product,
+  }) async {
+    final result = await _orInsufficientData(check, product: product);
+    // RNF04: vibração leve quando o semáforo aparece, junto com cor, ícone e
+    // texto. Só funciona com a vibração ao toque ativada no aparelho.
+    unawaited(HapticFeedback.lightImpact());
+    return result;
+  }
+
+  Future<BarcodeCheck> _orInsufficientData(
     Future<BarcodeCheck> check, {
     Product? product,
   }) async {
@@ -79,63 +111,42 @@ class _AllergenResultPageState extends State<AllergenResultPage> {
     final submit = widget.onSubmitIngredients;
     if (submit == null) return;
 
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.surface,
-      builder: (sheetContext) => SafeArea(
-        child: SingleChildScrollView(
-          padding: EdgeInsets.fromLTRB(
-            24,
-            24,
-            24,
-            24 + MediaQuery.viewInsetsOf(sheetContext).bottom,
-          ),
-          child: IngredientsForm(
-            initialName: product?.name ?? '',
-            onCancel: () => Navigator.of(sheetContext).pop(),
-            onSubmit: (name, ingredientsText) {
-              Navigator.of(sheetContext).pop();
-              setState(() {
-                _check = _withFallback(
-                  Future.sync(
-                    () => submit(
-                      barcode: widget.barcode,
-                      name: name,
-                      brand: product?.brand ?? '',
-                      ingredientsText: ingredientsText,
-                    ),
-                  ),
-                  product: product,
-                );
-              });
-            },
+    final typed = await IngredientsEntryPage.open(
+      context,
+      initialName: product?.name ?? '',
+      initialIngredients: product?.source == ProductSource.typedByUser
+          ? product!.ingredientsText
+          : '',
+      shares: widget.barcode.isNotEmpty,
+      findAllergens: widget.findTypedAllergens,
+    );
+    if (typed == null || !mounted) return;
+    setState(() {
+      _check = _withFallback(
+        Future.sync(
+          () => submit(
+            barcode: widget.barcode,
+            name: typed.name,
+            brand: product?.brand ?? '',
+            ingredientsText: typed.ingredientsText,
           ),
         ),
-      ),
-    );
+        product: product,
+      );
+    });
   }
 
-  void _showIngredients(Product product) {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      backgroundColor: AppColors.lightCard,
-      builder: (_) => SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text('Ingredientes', style: AppTextStyles.sectionTitle),
-              const SizedBox(height: 12),
-              Text(
-                product.ingredientsText.trim(),
-                style: AppTextStyles.lightBody,
-              ),
-            ],
-          ),
+  void _showIngredients(
+    Product product,
+    AllergenCheckStatus status,
+    IngredientsBreakdownLoader loadBreakdown,
+  ) {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => IngredientsDetailPage(
+          product: product,
+          status: status,
+          loadBreakdown: loadBreakdown,
         ),
       ),
     );
@@ -159,6 +170,7 @@ class _AllergenResultPageState extends State<AllergenResultPage> {
         final appearance = ResultAppearance.of(
           result.status,
           productFound: product != null,
+          hasIngredients: _hasIngredients(product),
         );
 
         return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -196,6 +208,7 @@ class _AllergenResultPageState extends State<AllergenResultPage> {
                           alignment: Alignment.centerLeft,
                           child: _ScanAgainButton(
                             appearance: appearance,
+                            label: widget.closeLabel,
                             onPressed: () => Navigator.of(context).pop(),
                           ),
                         ),
@@ -224,6 +237,7 @@ class _AllergenResultPageState extends State<AllergenResultPage> {
         ResultHeader(
           appearance: appearance,
           profile: widget.profile,
+          readLabel: widget.readLabel,
           onBack: () => Navigator.of(context).pop(),
         ),
         const SizedBox(height: 36),
@@ -297,10 +311,13 @@ class _AllergenResultPageState extends State<AllergenResultPage> {
         allergies:
             profile?.allergies ??
             result.alerts.map((alert) => alert.allergy).toList(),
-        onShowIngredients:
-            product == null || product.ingredientsText.trim().isEmpty
-            ? null
-            : () => _showIngredients(product),
+        onShowIngredients: switch (widget.breakdownIngredients) {
+          final load?
+              when product != null &&
+                  product.ingredientsText.trim().isNotEmpty =>
+            () => _showIngredients(product, result.status, load),
+          _ => null,
+        },
       );
     }
 
@@ -312,13 +329,50 @@ class _AllergenResultPageState extends State<AllergenResultPage> {
       );
     }
 
+    final message = switch (result.status) {
+      AllergenCheckStatus.unverified => _unverifiedMessage,
+      _ when product == null => _notFoundMessage,
+      _ when !_hasIngredients(product) => _noIngredientsMessage,
+      _ => _unrecognizedMessage(result),
+    };
+    final typed = product?.source == ProductSource.typedByUser;
     return ResultHelpCard(
-      message: product == null ? _notFoundMessage : _noIngredientsMessage,
-      actionLabel: 'Digitar ingredientes do rótulo',
+      message: message,
+      actionLabel: typed
+          ? 'Revisar ingredientes'
+          : 'Digitar ingredientes do rótulo',
       onAction: widget.onSubmitIngredients == null
           ? null
           : () => _typeIngredients(product),
     );
+  }
+
+  static bool _hasIngredients(Product? product) =>
+      product != null && product.ingredientsText.trim().isNotEmpty;
+
+  /// Há lista, mas o motor não conhece tudo o que está nela.
+  static String _unrecognizedMessage(AllergenCheckResult result) {
+    const noGreen =
+        'Sem conhecer todos os ingredientes, o NutriScan não marca verde: um '
+        'deles pode esconder um alergênico.';
+    final names = result.unrecognized;
+    if (names.isEmpty) {
+      return result.incomplete
+          ? 'A lista parece incompleta. Sem ela inteira, o NutriScan não marca '
+                'verde. Confira o rótulo e digite todos os ingredientes.'
+          : 'Não conseguimos ler esta lista de ingredientes. $noGreen Confira '
+                'o rótulo e digite a lista de novo.';
+    }
+    const shown = 3;
+    final quoted = [for (final name in names.take(shown)) '"$name"'];
+    final rest = names.length - shown;
+    final list = rest > 0
+        ? '${quoted.join(', ')} e mais $rest'
+        : quoted.length == 1
+        ? quoted.single
+        : '${quoted.sublist(0, quoted.length - 1).join(', ')} e ${quoted.last}';
+    return 'Não reconhecemos $list. $noGreen Confira o rótulo e escreva o '
+        'nome de cada ingrediente como está nele.';
   }
 
   String _title(Product? product) {
@@ -329,14 +383,22 @@ class _AllergenResultPageState extends State<AllergenResultPage> {
 
   String _subtitle(Product? product) {
     final brand = product?.brand.trim() ?? '';
-    return brand.isEmpty ? 'Código ${widget.barcode}' : brand;
+    if (brand.isNotEmpty) return brand;
+    return widget.barcode.isEmpty
+        ? 'Ingredientes digitados'
+        : 'Código ${widget.barcode}';
   }
 }
 
 class _ScanAgainButton extends StatelessWidget {
-  const _ScanAgainButton({required this.appearance, required this.onPressed});
+  const _ScanAgainButton({
+    required this.appearance,
+    required this.label,
+    required this.onPressed,
+  });
 
   final ResultAppearance appearance;
+  final String label;
   final VoidCallback onPressed;
 
   @override
@@ -367,7 +429,7 @@ class _ScanAgainButton extends StatelessWidget {
           height: 22 / 17,
         ),
       ),
-      child: const Text('Ler outro produto'),
+      child: Text(label),
     );
   }
 }

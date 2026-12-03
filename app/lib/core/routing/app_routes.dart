@@ -15,8 +15,18 @@ abstract final class AppRoutes {
       repository: AppDependencies.profileRepository,
       checkBarcode: AppDependencies.checkBarcodeAllergens.call,
       submitIngredients: AppDependencies.contributeProductIngredients.call,
+      findTypedAllergens: AppDependencies.findTypedAllergens.call,
+      breakdownIngredients: AppDependencies.breakdownIngredients.call,
     ),
     profile: (_) => ProfilePage(repository: AppDependencies.profileRepository),
-    history: (_) => HistoryPage(repository: AppDependencies.historyRepository),
+    history: (_) => HistoryPage(
+      repository: AppDependencies.historyRepository,
+      checkBarcode: (barcode) =>
+          AppDependencies.checkBarcodeAllergens(barcode, record: false),
+      profileRepository: AppDependencies.profileRepository,
+      submitIngredients: AppDependencies.contributeProductIngredients.call,
+      findTypedAllergens: AppDependencies.findTypedAllergens.call,
+      breakdownIngredients: AppDependencies.breakdownIngredients.call,
+    ),
   };
 }

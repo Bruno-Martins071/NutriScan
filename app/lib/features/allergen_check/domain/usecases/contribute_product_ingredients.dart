@@ -24,14 +24,18 @@ class ContributeProductIngredients {
     required String brand,
     required String ingredientsText,
   }) async {
-    await _productRepository.contribute(
-      Product(
-        barcode: barcode,
-        name: name.trim(),
-        brand: brand.trim(),
-        ingredientsText: ingredientsText.trim(),
-      ),
+    final product = Product(
+      barcode: barcode.trim(),
+      name: name.trim(),
+      brand: brand.trim(),
+      ingredientsText: ingredientsText.trim(),
+      source: ProductSource.typedByUser,
     );
-    return _checkBarcodeAllergens(barcode);
+    // Sem código não há como guardar nem compartilhar: só analisa.
+    if (product.barcode.isEmpty) {
+      return _checkBarcodeAllergens.checkProduct(product);
+    }
+    await _productRepository.contribute(product);
+    return _checkBarcodeAllergens(product.barcode);
   }
 }

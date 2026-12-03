@@ -4,8 +4,10 @@ import 'package:nutriscan/core/routing/app_routes.dart';
 import 'package:nutriscan/features/allergen_check/domain/entities/allergen_check_result.dart';
 import 'package:nutriscan/features/allergen_check/domain/usecases/check_barcode_allergens.dart';
 import 'package:nutriscan/features/allergen_check/presentation/pages/allergen_result_page.dart';
+import 'package:nutriscan/features/allergen_check/presentation/pages/ingredients_entry_page.dart';
 import 'package:nutriscan/features/home/presentation/pages/home_page.dart';
 import 'package:nutriscan/features/home/presentation/widgets/camera_preview_background.dart';
+import 'package:nutriscan/features/product/domain/entities/product.dart';
 import 'package:nutriscan/features/profile/domain/entities/allergy.dart';
 import 'package:nutriscan/features/profile/domain/entities/user_profile.dart';
 
@@ -145,7 +147,7 @@ void main() {
       scan(tester, barcode);
       scan(tester, barcode);
       await tester.pumpAndSettle();
-      scan(tester, '7896000000001');
+      scan(tester, '7896000000002');
       await tester.pumpAndSettle();
 
       expect(find.byType(AllergenResultPage), findsOneWidget);
@@ -161,11 +163,41 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(AllergenResultPage), findsNothing);
 
-      scan(tester, '7896000000001');
+      scan(tester, '7896000000002');
       await tester.pumpAndSettle();
 
       expect(find.byType(AllergenResultPage), findsOneWidget);
-      expect(checked, [barcode, '7896000000001']);
+      expect(checked, [barcode, '7896000000002']);
+    });
+
+    testWidgets('QR Code com GS1 Digital Link abre o produto', (tester) async {
+      await pumpHome(tester);
+
+      scan(tester, 'https://id.gs1.org/01/0$barcode');
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AllergenResultPage), findsOneWidget);
+      expect(checked, [barcode]);
+    });
+
+    testWidgets('QR Code que não é de produto avisa uma vez e segue lendo', (
+      tester,
+    ) async {
+      await pumpHome(tester);
+
+      for (var i = 0; i < 3; i++) {
+        scan(tester, 'https://www.marca.com.br/promocao');
+        await tester.pump();
+      }
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(find.textContaining('não identifica um produto'), findsOneWidget);
+      expect(find.byType(AllergenResultPage), findsNothing);
+      expect(checked, isEmpty);
+
+      scan(tester, barcode);
+      await tester.pumpAndSettle();
+      expect(checked, [barcode]);
     });
 
     testWidgets('perfil sem restrições leva à tela de perfil', (tester) async {
@@ -180,6 +212,92 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Tela de perfil'), findsOneWidget);
+    });
+  });
+
+  group('botão "Digitar ingredientes"', () {
+    late List<({String barcode, String name, String ingredientsText})> sent;
+
+    Future<BarcodeCheck> submit({
+      required String barcode,
+      required String name,
+      required String brand,
+      required String ingredientsText,
+    }) async {
+      sent.add((
+        barcode: barcode,
+        name: name,
+        ingredientsText: ingredientsText,
+      ));
+      return (
+        product: Product(
+          barcode: barcode,
+          name: name,
+          ingredientsText: ingredientsText,
+        ),
+        result: const AllergenCheckResult(
+          status: AllergenCheckStatus.containsAllergen,
+        ),
+      );
+    }
+
+    Future<void> pumpHome(WidgetTester tester) async {
+      sent = [];
+      await tester.pumpWidget(
+        MaterialApp(
+          home: HomePage(
+            repository: FakeProfileRepository(),
+            checkBarcode: _noCheck,
+            submitIngredients: submit,
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.tap(find.textContaining('Digitar ingredientes'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('abre a digitação e mostra o semáforo do que foi digitado', (
+      tester,
+    ) async {
+      await pumpHome(tester);
+
+      expect(find.byType(IngredientsEntryPage), findsOneWidget);
+
+      await tester.enterText(
+        find.byKey(IngredientsEntryPage.nameFieldKey),
+        'Granola',
+      );
+      await tester.enterText(
+        find.byKey(IngredientsEntryPage.ingredientsFieldKey),
+        'Aveia, iogurte.',
+      );
+      expect(
+        find.text('Analisado no aparelho · não vai para a base'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Analisar ingredientes'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(IngredientsEntryPage), findsNothing);
+      expect(find.byType(AllergenResultPage), findsOneWidget);
+      expect(find.text('CONTÉM ALERGÊNICO'), findsOneWidget);
+      expect(find.text('Granola'), findsOneWidget);
+      expect(find.text('Ingredientes digitados'), findsOneWidget);
+      expect(sent, [
+        (barcode: '', name: 'Granola', ingredientsText: 'Aveia, iogurte.'),
+      ]);
+    });
+
+    testWidgets('voltar leva para a câmera sem analisar', (tester) async {
+      await pumpHome(tester);
+
+      await tester.tap(find.byTooltip('Voltar'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(IngredientsEntryPage), findsNothing);
+      expect(find.byType(AllergenResultPage), findsNothing);
+      expect(sent, isEmpty);
     });
   });
 }

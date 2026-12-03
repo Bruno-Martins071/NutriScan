@@ -6,7 +6,6 @@ class UserProfile {
     this.name = '',
     this.email = '',
     this.avatarColorIndex = 0,
-    this.warnAboutTraces = true,
     this.allergies = const [],
   });
 
@@ -14,7 +13,6 @@ class UserProfile {
   final String name;
   final String email;
   final int avatarColorIndex;
-  final bool warnAboutTraces;
   final List<Allergy> allergies;
 
   String get initial {
@@ -34,7 +32,6 @@ class UserProfile {
     String? name,
     String? email,
     int? avatarColorIndex,
-    bool? warnAboutTraces,
     List<Allergy>? allergies,
   }) {
     return UserProfile(
@@ -42,7 +39,6 @@ class UserProfile {
       name: name ?? this.name,
       email: email ?? this.email,
       avatarColorIndex: avatarColorIndex ?? this.avatarColorIndex,
-      warnAboutTraces: warnAboutTraces ?? this.warnAboutTraces,
       allergies: allergies ?? this.allergies,
     );
   }

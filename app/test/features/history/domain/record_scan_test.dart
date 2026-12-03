@@ -57,6 +57,11 @@ void main() {
       (await record(AllergenCheckStatus.insufficientData))?.verdict,
       HistoryVerdict.attention,
     );
+    repository.stored = [];
+    expect(
+      (await record(AllergenCheckStatus.unverified))?.verdict,
+      HistoryVerdict.attention,
+    );
   });
 
   test('usa o código de barras quando o produto não tem nome', () async {

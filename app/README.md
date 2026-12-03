@@ -53,6 +53,52 @@ Dados gravados no Firestore:
   usuário quando o produto não existe no Open Food Facts, com o `uid` de quem
   contribuiu.
 
+Segurança da base colaborativa (RNF16):
+
+- O app nunca marca verde com uma lista vinda da base colaborativa, porque
+  ninguém conferiu se ela bate com o rótulo. Ela pode dar vermelho ou amarelo;
+  sem alergênico, o resultado é "NÃO CONFIRMADO" e o app sugere digitar os
+  ingredientes do rótulo. O que a própria pessoa digita pode dar verde.
+- Pelas regras do Firestore, só quem criou o registro de um código pode
+  alterá-lo, ninguém apaga, e o registro precisa ter formato válido.
+
+Publicar as regras (depois de qualquer mudança em `firestore.rules`):
+
+```bash
+firebase deploy --only firestore:rules --project nutriscan-d686a
+```
+
+Testar as regras no emulador local (projeto de demonstração, nada é
+publicado; precisa de Java 21 ou mais novo):
+
+```bash
+npm --prefix firestore_rules_test install
+firebase emulators:exec --only firestore --project demo-nutriscan \
+  "npm --prefix firestore_rules_test test"
+```
+
+### Base de produtos embutida
+
+O arquivo [`assets/data/products_seed.json`](assets/data/products_seed.json)
+traz os produtos brasileiros mais escaneados no Open Food Facts, com
+ingredientes e alergênicos. Na primeira abertura, o app copia esses produtos
+para o banco local (`nutriscan_products.db`); assim a primeira leitura deles já
+funciona sem internet (F03/F08). A cópia nunca substitui o que já está no
+aparelho e, com internet, o produto ainda é atualizado pelo Open Food Facts.
+
+Para gerar a base de novo (a versão muda e o app recarrega na próxima
+abertura):
+
+```bash
+dart run tool/generate_product_seed.dart        # até 300 produtos
+dart run tool/generate_product_seed.dart 500    # outra quantidade
+```
+
+O script só aceita produtos que a consulta online também aceitaria: com
+ingredientes em português e alergênicos declarados. Os dados são do
+[Open Food Facts](https://world.openfoodfacts.org), sob a licença
+[ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
+
 ### Verificações
 
 ```bash

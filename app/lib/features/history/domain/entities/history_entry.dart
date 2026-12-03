@@ -13,7 +13,6 @@ enum HistoryVerdict {
       .firstWhere((verdict) => verdict.code == code, orElse: () => attention);
 }
 
-/// Um produto lido e guardado no histórico (F07).
 class HistoryEntry {
   const HistoryEntry({
     this.id,

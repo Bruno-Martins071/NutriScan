@@ -11,7 +11,6 @@ abstract final class UserProfileModel {
       name: (map['name'] as String?) ?? '',
       email: (map['email'] as String?) ?? '',
       avatarColorIndex: map['avatar_color'] as int,
-      warnAboutTraces: (map['warn_about_traces'] as int) == 1,
       allergies: allergies,
     );
   }
@@ -21,7 +20,6 @@ abstract final class UserProfileModel {
       'name': profile.name.trim(),
       'email': profile.email.trim(),
       'avatar_color': profile.avatarColorIndex,
-      'warn_about_traces': profile.warnAboutTraces ? 1 : 0,
     };
   }
 }

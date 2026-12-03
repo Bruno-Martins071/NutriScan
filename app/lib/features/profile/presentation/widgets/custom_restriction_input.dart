@@ -46,6 +46,7 @@ class _CustomRestrictionInputState extends State<CustomRestrictionInput> {
 
   @override
   Widget build(BuildContext context) {
+    final compactButton = MediaQuery.textScalerOf(context).scale(1) >= 1.5;
     final hasError = _error != null;
     final isFocused = _focusNode.hasFocus;
     final query = _controller.text;
@@ -106,14 +107,19 @@ class _CustomRestrictionInputState extends State<CustomRestrictionInput> {
                 style: FilledButton.styleFrom(
                   backgroundColor: AppColors.lightText,
                   foregroundColor: AppColors.lightCard,
-                  minimumSize: const Size(0, 44),
-                  padding: const EdgeInsets.symmetric(horizontal: 18),
+                  minimumSize: const Size(44, 44),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: compactButton ? 10 : 18,
+                  ),
                   textStyle: AppTextStyles.actionTitle,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
                   ),
                 ),
-                child: const Text('Adicionar'),
+                // Com fonte grande, o texto não cabe ao lado do campo (RNF08).
+                child: compactButton
+                    ? const Icon(Icons.add_rounded, semanticLabel: 'Adicionar')
+                    : const Text('Adicionar'),
               ),
             ],
           ),

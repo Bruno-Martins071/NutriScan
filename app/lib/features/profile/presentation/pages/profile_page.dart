@@ -16,7 +16,6 @@ import '../widgets/custom_restriction_input.dart';
 import '../widgets/profile_identity_sheet.dart';
 import '../widgets/profile_identity_tile.dart';
 import '../widgets/selectable_allergy_chip.dart';
-import '../widgets/trace_warning_card.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key, required this.repository});
@@ -159,11 +158,6 @@ class _ProfilePageState extends State<ProfilePage> {
                 ),
                 const SizedBox(height: 16),
                 _AllergiesCard(state: state, controller: _controller),
-                const SizedBox(height: 16),
-                TraceWarningCard(
-                  value: state.warnAboutTraces,
-                  onChanged: _controller.setWarnAboutTraces,
-                ),
               ],
             ),
           ),

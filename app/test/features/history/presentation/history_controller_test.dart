@@ -44,6 +44,16 @@ void main() {
         '07:05',
       );
     });
+
+    test('quando a leitura aconteceu, no resultado reaberto', () {
+      final entries = prototypeEntries();
+      expect(historyReadLabel(entries[0], testNow), 'Lido hoje às 09:41');
+      expect(historyReadLabel(entries[2], testNow), 'Lido ontem às 18:05');
+      expect(
+        historyReadLabel(entries[4], testNow),
+        'Lido em Sáb, 21 nov às 11:20',
+      );
+    });
   });
 
   test('carrega e agrupa por dia como no protótipo', () async {

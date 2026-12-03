@@ -37,12 +37,12 @@ const _egg = Allergy(code: 'egg', name: 'Ovo');
 const _gluten = Allergy(code: 'gluten', name: 'Glúten');
 const _nuts = Allergy(code: 'tree_nuts', name: 'Castanhas');
 const _yellowDye = Allergy(name: 'Corante amarelo', isCustom: true);
+const _lactose = Allergy(code: 'lactose', name: 'Lactose');
 
 Future<AllergenCheckResult> Function(String? ingredients) _engine(
-  List<Allergy> allergies, {
-  bool warnAboutTraces = true,
-}) {
-  final checkProduct = _useCase(allergies, warnAboutTraces: warnAboutTraces);
+  List<Allergy> allergies,
+) {
+  final checkProduct = _useCase(allergies);
   return (ingredients) => checkProduct(
     ingredients == null
         ? null
@@ -50,14 +50,9 @@ Future<AllergenCheckResult> Function(String? ingredients) _engine(
   );
 }
 
-CheckProductAllergens _useCase(
-  List<Allergy> allergies, {
-  bool warnAboutTraces = true,
-}) {
+CheckProductAllergens _useCase(List<Allergy> allergies) {
   return CheckProductAllergens(
-    _FakeProfileRepository(
-      UserProfile(allergies: allergies, warnAboutTraces: warnAboutTraces),
-    ),
+    _FakeProfileRepository(UserProfile(allergies: allergies)),
     AllergenRepositoryImpl(),
   );
 }
@@ -92,18 +87,180 @@ void main() {
     expect(result.alerts.single.matchedTerms, ['Tartrazina', 'INS 102']);
   });
 
+  test('derivados de leite alertam leite e lactose', () async {
+    for (final (allergy, text) in [
+      (_milk, 'Açúcar, lactose.'),
+      (_lactose, 'Açúcar, whey.'),
+    ]) {
+      final result = await _engine([allergy])(text);
+      expect(
+        result.status,
+        AllergenCheckStatus.containsAllergen,
+        reason: '${allergy.name}: $text',
+      );
+    }
+  });
+
+  group('produto zero lactose', () {
+    Future<AllergenCheckStatus> status(
+      Allergy allergy,
+      String text, {
+      List<String> tags = const [],
+    }) async {
+      final result = await _useCase([allergy])(
+        Product(barcode: '1', ingredientsText: text, allergenTags: tags),
+      );
+      return result.status;
+    }
+
+    test('declarado sem lactose libera o leite só para lactose', () async {
+      const text = 'Leite integral zero lactose, enzima lactase.';
+
+      expect(
+        await status(_lactose, text, tags: ['en:milk']),
+        AllergenCheckStatus.safe,
+      );
+      expect(await status(_milk, text), AllergenCheckStatus.containsAllergen);
+      expect(
+        await status(_lactose, 'Leite desnatado deslactosado, açúcar.'),
+        AllergenCheckStatus.safe,
+      );
+    });
+
+    test('só a enzima lactase fica amarelo para lactose', () async {
+      // Rótulo real da base embutida.
+      const text =
+          'Leite, enzima lactase, citrato trissódico, trifosfato '
+          'pentassódico. Glicose. Sem glúten.';
+
+      final result = await _useCase([_lactose])(
+        const Product(
+          barcode: '1',
+          ingredientsText: text,
+          allergenTags: ['en:milk'],
+        ),
+      );
+      expect(result.status, AllergenCheckStatus.traces);
+      expect(result.alerts.single.matchedTerms, ['Leite', 'Enzima lactase']);
+      expect(await status(_milk, text), AllergenCheckStatus.containsAllergen);
+    });
+
+    test('lactose declarada continua vermelho', () async {
+      for (final text in [
+        'Leite, enzima lactase. Contém lactose.',
+        'Leite zero lactose, lactose.',
+        'Leite integral, açúcar.',
+      ]) {
+        expect(
+          await status(_lactose, text),
+          AllergenCheckStatus.containsAllergen,
+          reason: text,
+        );
+      }
+    });
+  });
+
+  test('manteiga de cacau e leites vegetais não são leite', () async {
+    for (final allergy in [_lactose, _milk]) {
+      for (final text in [
+        'Açúcar, massa de cacau, manteiga de cacau.',
+        'Água, leite de coco, sal.',
+        'Bebida: leite de soja, açúcar.',
+        'Manteiga vegetal, leite de amêndoas.',
+      ]) {
+        final result = await _engine([allergy])(text);
+        expect(result.alerts, isEmpty, reason: '${allergy.name}: $text');
+      }
+      for (final text in [
+        'Açúcar, manteiga de cacau, leite em pó.',
+        'Manteiga, sal.',
+        'Creme de leite, doce de leite.',
+      ]) {
+        expect(
+          (await _engine([allergy])(text)).status,
+          AllergenCheckStatus.containsAllergen,
+          reason: '${allergy.name}: $text',
+        );
+      }
+    }
+  });
+
+  test('"Leite" digitado vale como a alergia ao leite da lista', () async {
+    final engine = _engine([const Allergy(name: 'leite', isCustom: true)]);
+    for (final text in [
+      'Açúcar, lactose.',
+      'Açúcar, manteiga, sal.',
+      'Açúcar, whey.',
+      'Arroz, caseinato de sódio.',
+    ]) {
+      expect(
+        (await engine(text)).status,
+        AllergenCheckStatus.containsAllergen,
+        reason: text,
+      );
+    }
+
+    final tagged = await _useCase([
+      const Allergy(name: 'APLV', isCustom: true),
+    ])(const Product(barcode: '1', allergenTags: ['en:milk']));
+    expect(tagged.status, AllergenCheckStatus.containsAllergen);
+  });
+
+  test('diz quais ingredientes não reconheceu, como foram escritos', () async {
+    final engine = _engine([_gluten]);
+
+    final unknown = await engine('Fibras, GRÃOS e arroz.');
+    expect(unknown.status, AllergenCheckStatus.insufficientData);
+    expect(unknown.unrecognized, ['fibras', 'grãos']);
+    expect(unknown.incomplete, isFalse);
+
+    final partial = await engine('Arroz, sal, etc.');
+    expect(partial.incomplete, isTrue);
+
+    final known = await engine('Arroz, sal');
+    expect(known.status, AllergenCheckStatus.safe);
+    expect(known.unrecognized, isEmpty);
+  });
+
+  test(
+    'reconhece formas de ingrediente conhecido e ignora declarações',
+    () async {
+      final gluten = _engine([_gluten]);
+      for (final text in [
+        // Leite condensado Italac (7898080640413), lido no emulador.
+        'Leite semidesnatado, açúcar, leite em pó integral, lactose',
+        'Arroz, sal. ALÉRGICOS: CONTÉM LEITE E DERIVADOS. SEM GLÚTEN.',
+        'Creme de leite, soro de leite em pó, leite pasteurizado integral.',
+        'Tomate, cebola, alho, ácido cítrico e amendoim torrado.',
+      ]) {
+        expect(
+          (await gluten(text)).status,
+          AllergenCheckStatus.safe,
+          reason: text,
+        );
+      }
+      expect(
+        (await _engine([_lactose])('Creme de leite, sal.')).status,
+        AllergenCheckStatus.containsAllergen,
+      );
+    },
+  );
+
+  test(
+    'aditivo que pode esconder alergênico continua travando o verde',
+    () async {
+      final result = await _engine([_gluten])(
+        'Sal, aromatizante, amido modificado.',
+      );
+
+      expect(result.status, AllergenCheckStatus.insufficientData);
+      expect(result.unrecognized, ['aromatizante', 'amido modificado']);
+    },
+  );
+
   test('classifica "pode conter" como traços', () async {
     final result = await _engine([_soy])(
       'Farinha de arroz, sal. Pode conter soja e amendoim.',
-    );
-
-    expect(result.status, AllergenCheckStatus.traces);
-    expect(result.alerts.single.isTrace, isTrue);
-  });
-
-  test('traços continuam amarelos mesmo com aviso desativado', () async {
-    final result = await _engine([_soy], warnAboutTraces: false)(
-      'Farinha de arroz. Pode conter soja.',
     );
 
     expect(result.status, AllergenCheckStatus.traces);
@@ -207,5 +364,59 @@ void main() {
       final result = await engine(ingredients);
       expect(result.status, AllergenCheckStatus.insufficientData);
     }
+  });
+
+  group('origem dos dados (RNF16)', () {
+    Future<AllergenCheckResult> analyze(
+      List<Allergy> allergies,
+      String ingredients,
+      ProductSource source,
+    ) => _useCase(allergies)(
+      Product(barcode: '1', ingredientsText: ingredients, source: source),
+    );
+
+    test(
+      'base colaborativa sem alergênico fica amarela, nunca verde',
+      () async {
+        final result = await analyze(
+          [_milk],
+          'Farinha de arroz, sal.',
+          ProductSource.community,
+        );
+
+        expect(result.status, AllergenCheckStatus.unverified);
+        expect(result.alerts, isEmpty);
+      },
+    );
+
+    test('base colaborativa com alergênico continua vermelha', () async {
+      final result = await analyze(
+        [_milk],
+        'Farinha de arroz, leite.',
+        ProductSource.community,
+      );
+
+      expect(result.status, AllergenCheckStatus.containsAllergen);
+    });
+
+    test('base colaborativa com traços continua amarela', () async {
+      final result = await analyze(
+        [_soy],
+        'Farinha de arroz. Pode conter soja.',
+        ProductSource.community,
+      );
+
+      expect(result.status, AllergenCheckStatus.traces);
+    });
+
+    test('oficial e digitado pela própria pessoa podem ficar verdes', () async {
+      for (final source in [
+        ProductSource.official,
+        ProductSource.typedByUser,
+      ]) {
+        final result = await analyze([_milk], 'Farinha de arroz, sal.', source);
+        expect(result.status, AllergenCheckStatus.safe, reason: source.name);
+      }
+    });
   });
 }

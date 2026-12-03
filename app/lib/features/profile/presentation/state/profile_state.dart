@@ -9,7 +9,6 @@ class ProfileState {
     this.name = '',
     this.email = '',
     this.avatarColorIndex = 0,
-    this.warnAboutTraces = true,
     this.defaultAllergies = const [],
     this.selectedAllergyIds = const {},
     this.customRestrictions = const [],
@@ -21,7 +20,6 @@ class ProfileState {
   final String name;
   final String email;
   final int avatarColorIndex;
-  final bool warnAboutTraces;
   final List<Allergy> defaultAllergies;
   final Set<int> selectedAllergyIds;
   final List<String> customRestrictions;
@@ -60,7 +58,6 @@ class ProfileState {
     String? name,
     String? email,
     int? avatarColorIndex,
-    bool? warnAboutTraces,
     List<Allergy>? defaultAllergies,
     Set<int>? selectedAllergyIds,
     List<String>? customRestrictions,
@@ -72,7 +69,6 @@ class ProfileState {
       name: name ?? this.name,
       email: email ?? this.email,
       avatarColorIndex: avatarColorIndex ?? this.avatarColorIndex,
-      warnAboutTraces: warnAboutTraces ?? this.warnAboutTraces,
       defaultAllergies: defaultAllergies ?? this.defaultAllergies,
       selectedAllergyIds: selectedAllergyIds ?? this.selectedAllergyIds,
       customRestrictions: customRestrictions ?? this.customRestrictions,

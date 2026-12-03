@@ -15,6 +15,7 @@ class ResultAppearance {
   factory ResultAppearance.of(
     AllergenCheckStatus status, {
     required bool productFound,
+    bool hasIngredients = false,
   }) {
     return switch (status) {
       AllergenCheckStatus.safe => const ResultAppearance._(
@@ -42,7 +43,17 @@ class ResultAppearance {
         background: AppColors.warning,
         hasLightForeground: false,
         iconAsset: 'assets/icons/ic_result_unknown.svg',
-        label: productFound ? 'SEM INGREDIENTES NA BASE' : 'NÃO ESTÁ NA BASE',
+        label: switch ((productFound, hasIngredients)) {
+          (false, _) => 'NÃO ESTÁ NA BASE',
+          (true, false) => 'SEM INGREDIENTES NA BASE',
+          (true, true) => 'NÃO DEU PARA CONFIRMAR',
+        },
+      ),
+      AllergenCheckStatus.unverified => const ResultAppearance._(
+        background: AppColors.warning,
+        hasLightForeground: false,
+        iconAsset: 'assets/icons/ic_result_unknown.svg',
+        label: 'NÃO CONFIRMADO',
       ),
       AllergenCheckStatus.noRestrictions => const ResultAppearance._(
         background: AppColors.warning,

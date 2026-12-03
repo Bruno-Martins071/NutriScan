@@ -8,7 +8,12 @@ void main() {
   ResultAppearance appearanceOf(
     AllergenCheckStatus status, {
     bool productFound = true,
-  }) => ResultAppearance.of(status, productFound: productFound);
+    bool hasIngredients = false,
+  }) => ResultAppearance.of(
+    status,
+    productFound: productFound,
+    hasIngredients: hasIngredients,
+  );
 
   group('cores e textos por status', () {
     test('verde usa fundo forte, texto claro e explica o verde', () {
@@ -42,7 +47,7 @@ void main() {
     });
 
     test(
-      'sem dados diferencia produto ausente de produto sem ingredientes',
+      'sem dados diferencia produto ausente, sem lista e lista não reconhecida',
       () {
         final notFound = appearanceOf(
           AllergenCheckStatus.insufficientData,
@@ -51,10 +56,15 @@ void main() {
         final noIngredients = appearanceOf(
           AllergenCheckStatus.insufficientData,
         );
+        final unrecognized = appearanceOf(
+          AllergenCheckStatus.insufficientData,
+          hasIngredients: true,
+        );
 
         expect(notFound.label, 'NÃO ESTÁ NA BASE');
         expect(noIngredients.label, 'SEM INGREDIENTES NA BASE');
-        for (final appearance in [notFound, noIngredients]) {
+        expect(unrecognized.label, 'NÃO DEU PARA CONFIRMAR');
+        for (final appearance in [notFound, noIngredients, unrecognized]) {
           expect(appearance.background, AppColors.warning);
           expect(appearance.iconAsset, 'assets/icons/ic_result_unknown.svg');
           expect(appearance.reasonTitle, isNull);

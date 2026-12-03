@@ -32,6 +32,8 @@ abstract final class ProfileDatabase {
           email TEXT NOT NULL DEFAULT '',
           account_synced INTEGER NOT NULL DEFAULT 0,
           avatar_color INTEGER NOT NULL DEFAULT 0,
+          -- Sem uso: a chave "Avisar sobre traços" saiu do perfil, porque
+          -- traços sempre ficam amarelos. Fica para não migrar o banco.
           warn_about_traces INTEGER NOT NULL DEFAULT 1,
           created_at TEXT NOT NULL,
           updated_at TEXT NOT NULL
