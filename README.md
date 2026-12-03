@@ -2,6 +2,19 @@
 
 Aplicativo para leitura de rótulos e identificação de alergênicos em produtos industrializados.
 
+## Entrega técnica — Unidade II
+
+- [Casos de uso atualizados](docs/casos-de-uso.md)
+- [Diagrama de classes e modelo de domínio](docs/diagrama-classes.md)
+- [Modelagem dos bancos SQLite e Firestore](docs/modelagem-banco-dados.md)
+- [Mapeamento dos modelos Dart para o Firestore](docs/mapeamento-dart-firestore.md)
+- [Fluxo de navegação implementado](docs/fluxo-navegacao.md)
+- [Escopo, EAP e planejamento em sprints](docs/planejamento-projeto.md)
+- [Registro de uso de IA](docs/uso-de-ia.md)
+- [Aplicativo Flutter e instruções de execução](app/README.md)
+
+A documentação acima descreve o estado real do código: autenticação anônima no Firebase, produtos colaborativos no Firestore e perfil, alergias, histórico e cache armazenados localmente com SQLite.
+
 ## Integrantes
 
 - Bianca Raiane Souza de Jesus

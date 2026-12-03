@@ -1,5 +1,25 @@
 # CHANGELOG
 
+## [03/12/2026]
+
+### Adicionado
+
+- Aplicativo Flutter organizado por funcionalidades e camadas de apresentação, domínio e dados.
+- Scanner de código de barras com troca de câmera e consulta de produtos.
+- Perfil local de alergias e intolerâncias com restrições personalizadas.
+- Motor de análise de alergênicos, traços e dados inconclusivos.
+- Semáforo de segurança e telas de detalhamento do resultado.
+- Histórico local de leituras com exclusão e opção de desfazer.
+- Integração com Open Food Facts, Firebase Authentication anônima e Cloud Firestore.
+- Cache SQLite e fila local para compartilhamento posterior de contribuições.
+- Testes automatizados das camadas de dados, domínio e apresentação.
+- Documentação técnica: casos de uso, classes, bancos de dados, mapeamento Dart–Firestore, navegação, escopo, EAP e sprints.
+
+### Alterado
+
+- Regras de negócio atualizadas para nunca apresentar resultado seguro quando os dados forem insuficientes.
+- README atualizado com índice dos artefatos técnicos e instruções do aplicativo.
+
 ## [03/09/2026]
 
 ### Adicionado
