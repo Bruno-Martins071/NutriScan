@@ -419,4 +419,80 @@ void main() {
       }
     });
   });
+
+  group('rótulo real', () {
+    test('lê parênteses, função do aditivo e código INS', () async {
+      final result = await _engine([_egg])(
+        'Açúcar, cacau em pó, minerais (carbonato de cálcio e ferro), '
+        'vitaminas (vitamina C (ácido L-ascórbico), B6 e B12), '
+        'emulsificante lecitina de girassol, regulador de acidez ácido '
+        'cítrico (INS 330), corante natural de urucum e conservador '
+        'sorbato de potássio.',
+      );
+
+      expect(result.status, AllergenCheckStatus.safe);
+    });
+
+    test(
+      'farinha enriquecida com ferro e ácido fólico é reconhecida',
+      () async {
+        final result = await _engine([_egg])(
+          'Farinha de trigo enriquecida com ferro e ácido fólico, açúcar, sal '
+          'e fermentos químicos: bicarbonato de sódio e bicarbonato de amônio.',
+        );
+
+        expect(result.status, AllergenCheckStatus.safe);
+      },
+    );
+
+    test('óleo vegetal só impede o verde para quem pode ser afetado', () async {
+      const label = 'Batata, óleo vegetal e sal.';
+
+      final soy = await _engine([_soy])(label);
+      final gluten = await _engine([_gluten])(label);
+
+      expect(soy.status, AllergenCheckStatus.insufficientData);
+      expect(soy.unrecognized, ['óleo vegetal']);
+      expect(gluten.status, AllergenCheckStatus.safe);
+    });
+
+    test('amido sem origem impede o verde para glúten, não para ovo', () async {
+      const label = 'Açúcar, amido modificado e maltodextrina.';
+
+      final gluten = await _engine([_gluten])(label);
+      final egg = await _engine([_egg])(label);
+
+      expect(gluten.status, AllergenCheckStatus.insufficientData);
+      expect(gluten.unrecognized, ['amido modificado', 'maltodextrina']);
+      expect(egg.status, AllergenCheckStatus.safe);
+    });
+
+    test('origem incerta bloqueia restrição personalizada', () async {
+      final result = await _engine([_yellowDye])('Batata, óleo vegetal e sal.');
+
+      expect(result.status, AllergenCheckStatus.insufficientData);
+    });
+
+    test('aroma e função sem o nome do aditivo impedem o verde', () async {
+      final aroma = await _engine([_egg])(
+        'Açúcar, cacau e aroma natural de baunilha.',
+      );
+      final dye = await _engine([_egg])('Açúcar, cacau e corante.');
+
+      expect(aroma.status, AllergenCheckStatus.insufficientData);
+      expect(aroma.unrecognized, ['aroma natural de baunilha']);
+      expect(dye.status, AllergenCheckStatus.insufficientData);
+      expect(dye.unrecognized, ['corante']);
+    });
+
+    test('ricota e farinha de rosca contam como leite e glúten', () async {
+      final milk = await _engine([_milk])('Ricota fresca, sal e orégano.');
+      final gluten = await _engine([_gluten])(
+        'Frango, farinha de rosca e sal.',
+      );
+
+      expect(milk.status, AllergenCheckStatus.containsAllergen);
+      expect(gluten.status, AllergenCheckStatus.containsAllergen);
+    });
+  });
 }

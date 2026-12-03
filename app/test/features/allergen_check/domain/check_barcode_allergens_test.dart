@@ -55,7 +55,7 @@ const _chocolate = Product(
   barcode: _chocolateCode,
   name: 'Chocolate ao Leite',
   brand: 'Lacta',
-  ingredientsText: 'Açúcar, leite em pó, manteiga de cacau.',
+  ingredientsText: 'Açúcar, leite em pó, manteiga de cacau, aromatizante.',
 );
 const _granolaWithoutIngredients = Product(
   barcode: _granolaCode,

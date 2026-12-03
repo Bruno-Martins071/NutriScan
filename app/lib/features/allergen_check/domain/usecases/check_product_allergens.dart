@@ -6,6 +6,7 @@ import '../../../profile/domain/repositories/profile_repository.dart';
 import '../entities/allergen_alert.dart';
 import '../entities/allergen_check_result.dart';
 import '../repositories/allergen_repository.dart';
+import 'ingredient_recognizer.dart';
 
 class CheckProductAllergens {
   CheckProductAllergens(this._profileRepository, this._allergenRepository);
@@ -13,36 +14,6 @@ class CheckProductAllergens {
   final ProfileRepository _profileRepository;
   final AllergenRepository _allergenRepository;
 
-  // Complementa os nomes do catálogo para reconhecer listas de ingredientes.
-  // Texto sem um ingrediente identificável é inconclusivo.
-  static const _commonIngredients = [
-    'água',
-    'sal',
-    'açúcar',
-    'arroz',
-    'milho',
-    'polvilho',
-    'mandioca',
-    'batata',
-    'cacau',
-    'óleo',
-    'azeite',
-    'feijão',
-    'vinagre',
-    'enzima lactase',
-    'alho',
-    'cebola',
-    'tomate',
-    'salsa',
-    'água gaseificada',
-    'ácido cítrico',
-    'citrato de sódio',
-    'cloreto de sódio',
-    'cloreto de cálcio',
-    'goma guar',
-    'goma xantana',
-    'carragena',
-  ];
   static final RegExp _markers = RegExp(
     r'\b(nao (?:contem|ha|possui|inclui)|podem? conter|tracos de|contem|ha|possui|inclui|mas|porem|contudo|entretanto)\b',
   );
@@ -52,20 +23,6 @@ class CheckProductAllergens {
   static const String _notDairy =
       r'(?! de (?:cacau|karite|coco|soja|amendoas?|aveia|arroz|castanhas?|'
       r'amendoim)\b| vegeta(?:l|is)\b)';
-  static final RegExp _qualifiers = RegExp(
-    r'(?: (?:novo|integral|refinado|desnatado|semidesnatado|em po|'
-    r'pasteurizado|condensado|reconstituido|homogeneizado|uht|torrados?|'
-    r'zero lactose|sem lactose|deslactosado))+$',
-  );
-  // "creme de leite" é leite; "amido de milho" é milho.
-  static final RegExp _forms = RegExp(
-    r'^(?:farinha|bebida|oleo|amido|creme|soro|doce|derivados) de ',
-  );
-  // Frases do rótulo que não são ingredientes: "Alérgicos: contém leite e
-  // derivados. Sem glúten.".
-  static final RegExp _notIngredient = RegExp(
-    r'^(?:(?:sem|zero|isento de|livre de) .+|derivados)$',
-  );
   static final RegExp _lactoseFree = RegExp(
     r'\b(?:zero|sem|isent[oa] de|livre de|nao contem) lactose\b|'
     r'\bdeslactosad[oa]s?\b',
@@ -103,30 +60,19 @@ class CheckProductAllergens {
     final alerts = await findAlerts(product, profile.allergies);
 
     if (alerts.isEmpty) {
-      final ingredientText = contains.replaceAll(
-        RegExp(r'\b(ingredientes?|alergenicos?|alergicos?)\b\s*:?'),
-        '',
+      final recognizer = IngredientRecognizer(
+        known: await _allergenRepository.getKnownIngredients(),
+        allergenTerms: terms.values.expand((names) => names),
+        mayHide: await _allergenRepository.getAmbiguousIngredients(),
       );
-      final entries = ingredientText
-          .split(RegExp(r'[,|]|\be\b|\s+-\s+'))
-          .map((entry) => entry.trim())
-          .where((entry) => RegExp(r'[a-z0-9]').hasMatch(entry))
-          .where((entry) => !_notIngredient.hasMatch(entry));
-      final vocabulary = [
-        ..._commonIngredients,
-        ...terms.values.expand((v) => v),
-      ];
+      final suggestions = await _profileRepository.getRestrictionSuggestions();
+      final codes = {
+        for (final allergy in profile.allergies) _codeFor(allergy, suggestions),
+      };
+      final entries = recognizer.entries(contains);
       final unknown = [
         for (final entry in entries)
-          if (!vocabulary.any(
-            (term) =>
-                TextNormalizer.normalize(term) ==
-                entry
-                    .trim()
-                    .replaceFirst(_forms, '')
-                    .replaceFirst(_qualifiers, ''),
-          ))
-            entry.trim(),
+          if (_blocksGreen(recognizer.hiddenAllergies(entry), codes)) entry,
       ];
       final incomplete = _incomplete.hasMatch(text);
       if (!incomplete && entries.isNotEmpty && unknown.isEmpty) {
@@ -216,11 +162,17 @@ class CheckProductAllergens {
     return alerts;
   }
 
+  static bool _blocksGreen(Set<String>? hidden, Set<String?> profileCodes) {
+    if (hidden == null) return true;
+    if (hidden.isEmpty) return false;
+    return profileCodes.contains(null) || hidden.any(profileCodes.contains);
+  }
+
   /// Devolve os ingredientes como a pessoa escreveu, com acento.
   static List<String> _asWritten(String original, List<String> normalized) {
     final written = {
       for (final part in original.toLowerCase().split(
-        RegExp(r'[,|.;:]|\se\s|\s+-\s+'),
+        RegExp(r'[,|.;:()\[\]]|\se\s|\s+-\s+'),
       ))
         TextNormalizer.normalize(part): part.trim(),
     };
