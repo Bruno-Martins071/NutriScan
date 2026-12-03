@@ -129,26 +129,31 @@ class _ProfileIdentitySheetState extends State<ProfileIdentitySheet> {
               'Nome e e-mail identificam a sua conta.',
               style: AppTextStyles.sectionSubtitle,
             ),
-            const SizedBox(height: 20),
-            Wrap(
-              alignment: WrapAlignment.center,
-              spacing: 12,
-              runSpacing: 12,
-              children: [
-                for (
-                  var index = 0;
-                  index < AppColors.avatarColors.length;
-                  index++
-                )
-                  _AvatarColorOption(
-                    initial: _initial,
-                    color: AppColors.avatarColors[index],
-                    isSelected: index == _avatarColorIndex,
-                    onTap: () => setState(() => _avatarColorIndex = index),
-                  ),
-              ],
+            const SizedBox(height: 16),
+            Center(
+              child: Padding(
+                padding: const EdgeInsets.all(4),
+                child: Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: 14,
+                  runSpacing: 14,
+                  children: [
+                    for (
+                      var index = 0;
+                      index < AppColors.avatarColors.length;
+                      index++
+                    )
+                      _AvatarColorOption(
+                        initial: _initial,
+                        color: AppColors.avatarColors[index],
+                        isSelected: index == _avatarColorIndex,
+                        onTap: () => setState(() => _avatarColorIndex = index),
+                      ),
+                  ],
+                ),
+              ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 16),
             TextField(
               controller: _nameController,
               autofocus: true,
@@ -247,19 +252,20 @@ class _AvatarColorOption extends StatelessWidget {
       label: 'Cor do avatar',
       child: GestureDetector(
         onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.all(3),
+        child: DecoratedBox(
+          position: DecorationPosition.foreground,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             border: Border.all(
               color: isSelected ? AppColors.lightText : Colors.transparent,
               width: 2.5,
+              strokeAlign: BorderSide.strokeAlignOutside,
             ),
           ),
           child: UserAvatar(
             initial: initial.isEmpty ? 'A' : initial,
             color: color,
-            size: 52,
+            size: 48,
           ),
         ),
       ),

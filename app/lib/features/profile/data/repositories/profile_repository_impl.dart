@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:developer' as developer;
 
 import '../../../account/domain/repositories/account_repository.dart';
 import '../../domain/entities/allergy.dart';
@@ -13,6 +14,7 @@ class ProfileRepositoryImpl implements ProfileRepository {
 
   final ProfileLocalDataSource _localDataSource;
   final AccountRepository _accountRepository;
+  Future<void> _pendingSync = Future.value();
 
   @override
   Future<List<Allergy>> getDefaultAllergies() =>
@@ -28,9 +30,32 @@ class ProfileRepositoryImpl implements ProfileRepository {
   @override
   Future<UserProfile> saveProfile(UserProfile profile) async {
     final saved = await _localDataSource.saveProfile(profile);
-    unawaited(
-      _accountRepository.saveAccount(name: saved.name, email: saved.email),
-    );
+    unawaited(syncAccount());
     return saved;
+  }
+
+  @override
+  Future<void> syncAccount() {
+    return _pendingSync = _pendingSync.then((_) => _syncPendingAccount());
+  }
+
+  Future<void> _syncPendingAccount() async {
+    try {
+      final pending = await _localDataSource.getProfilePendingAccountSync();
+      if (pending == null) return;
+
+      final isSynced = await _accountRepository.saveAccount(
+        name: pending.name,
+        email: pending.email,
+      );
+      if (isSynced) await _localDataSource.markAccountSynced(pending);
+    } catch (error, stackTrace) {
+      developer.log(
+        'Falha ao sincronizar a conta',
+        name: 'ProfileRepositoryImpl',
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
   }
 }

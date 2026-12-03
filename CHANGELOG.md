@@ -85,3 +85,5 @@
 - Integração com o Firebase: conta do usuário no Firebase Authentication, vinculada ao nome e ao e-mail do perfil, e base colaborativa de produtos no Cloud Firestore.
 - Digitação dos ingredientes na tela de resultado quando o produto não é encontrado ou vem sem ingredientes; o produto digitado é analisado e compartilhado com os outros usuários.
 - Campo de e-mail no perfil.
+- Tela de resultado em semáforo (verde, amarelo e vermelho) seguindo o Figma, no lugar do painel provisório: veredito, restrições verificadas, motivo por alergia, aviso de nome alternativo e "Ler outro produto".
+- Nome e e-mail do perfil e produtos digitados que não chegaram ao Firebase (sem internet, por exemplo) são reenviados ao abrir o app e quando a conexão volta.

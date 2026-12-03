@@ -24,9 +24,11 @@ class ProductLocalDataSource {
     }
   }
 
-  Future<({Product product, DateTime? updatedAt})?> findByBarcode(
-    String barcode,
-  ) async {
+  Future<Product?> findByBarcode(String barcode) async =>
+      (await findCachedByBarcode(barcode))?.product;
+
+  Future<({Product product, DateTime? updatedAt, bool pendingShare})?>
+  findCachedByBarcode(String barcode) async {
     final db = await _db;
     final rows = await db.query(
       'products',
@@ -41,15 +43,37 @@ class ProductLocalDataSource {
     if (rows.isEmpty) return null;
     return (
       product: ProductModel.fromMap(rows.first),
+      pendingShare: rows.first['pending_share'] == 1,
       updatedAt: DateTime.tryParse(rows.first['updated_at'] as String),
     );
   }
 
-  Future<void> save(Product product, {DateTime? updatedAt}) async {
+  Future<void> save(
+    Product product, {
+    DateTime? updatedAt,
+    bool pendingShare = false,
+  }) async {
     final db = await _db;
     await db.insert('products', {
       ...ProductModel.toMap(product),
+      'pending_share': pendingShare ? 1 : 0,
       'updated_at': (updatedAt ?? DateTime.now()).toIso8601String(),
     }, conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
+  Future<List<Product>> findPendingShare() async {
+    final db = await _db;
+    final rows = await db.query('products', where: 'pending_share = 1');
+    return rows.map(ProductModel.fromMap).toList();
+  }
+
+  Future<void> markShared(Product product) async {
+    final db = await _db;
+    await db.update(
+      'products',
+      {'pending_share': 0},
+      where: 'barcode = ? AND ingredients_text = ?',
+      whereArgs: [product.barcode, product.ingredientsText],
+    );
   }
 }

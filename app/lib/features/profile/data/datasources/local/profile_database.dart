@@ -5,7 +5,7 @@ import 'default_allergies.dart';
 
 abstract final class ProfileDatabase {
   static const String fileName = 'nutriscan_profile.db';
-  static const int version = 2;
+  static const int version = 3;
 
   static Future<Database> open({DatabaseFactory? factory, String? path}) async {
     final selectedFactory = factory ?? databaseFactory;
@@ -30,6 +30,7 @@ abstract final class ProfileDatabase {
           id INTEGER PRIMARY KEY AUTOINCREMENT,
           name TEXT NOT NULL DEFAULT '',
           email TEXT NOT NULL DEFAULT '',
+          account_synced INTEGER NOT NULL DEFAULT 0,
           avatar_color INTEGER NOT NULL DEFAULT 0,
           warn_about_traces INTEGER NOT NULL DEFAULT 1,
           created_at TEXT NOT NULL,
@@ -71,6 +72,11 @@ abstract final class ProfileDatabase {
     if (oldVersion < 2) {
       await db.execute(
         "ALTER TABLE users ADD COLUMN email TEXT NOT NULL DEFAULT ''",
+      );
+    }
+    if (oldVersion < 3) {
+      await db.execute(
+        'ALTER TABLE users ADD COLUMN account_synced INTEGER NOT NULL DEFAULT 0',
       );
     }
   }

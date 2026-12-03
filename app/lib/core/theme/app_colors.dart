@@ -19,15 +19,18 @@ abstract final class AppColors {
   static const Color lightField = Color(0xFFF0F3F1);
   static const Color lightText = Color(0xFF0B1416);
   static const Color lightTextSecondary = Color(0xFF5F6B68);
+  static const Color lightTextStrong = Color(0xFF3C4A48);
   static const Color lightTextMuted = Color(0xFF8A9592);
   static const Color brandStrong = Color(0xFF1DA162);
   static const Color brandDeep = Color(0xFF1B6E45);
   static const Color brandSoft = Color(0xFFE1F5EA);
   static const Color dangerStrong = Color(0xFFC8303A);
   static const Color dangerSoft = Color(0xFFFBE7E8);
+  static const Color dangerDeep = Color(0xFF8E1F26);
   static const Color warningStrong = Color(0xFFD08A0B);
   static const Color warningSoft = Color(0xFFFFF3D9);
   static const Color warningDeep = Color(0xFFA86A00);
+  static const Color warningInk = Color(0xFF5C3D00);
   static const Color disabled = Color(0xFFC9D1CD);
   static const Color disabledText = Color(0xFF6B7773);
 

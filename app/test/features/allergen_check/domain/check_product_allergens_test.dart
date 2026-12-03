@@ -26,6 +26,9 @@ class _FakeProfileRepository implements ProfileRepository {
 
   @override
   Future<UserProfile> saveProfile(UserProfile profile) async => profile;
+
+  @override
+  Future<void> syncAccount() async {}
 }
 
 const _milk = Allergy(code: 'milk_protein', name: 'Leite (proteína)');

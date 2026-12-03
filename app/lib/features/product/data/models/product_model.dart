@@ -31,7 +31,7 @@ abstract final class ProductModel {
 
     return Product(
       barcode: barcode,
-      name: (json['product_name'] as String?) ?? '',
+      name: _firstFilled(json, _nameFields),
       brand: (json['brands'] as String?) ?? '',
       ingredientsText: portuguese.trim().isNotEmpty ? portuguese : original,
       allergenTags: _tags(json['allergens_tags']),
@@ -59,6 +59,22 @@ abstract final class ProductModel {
       'allergenTags': product.allergenTags,
       'traceTags': product.traceTags,
     };
+  }
+
+  static const List<String> _nameFields = [
+    'product_name_pt',
+    'product_name',
+    'product_name_en',
+    'generic_name_pt',
+    'generic_name',
+  ];
+
+  static String _firstFilled(Map<String, dynamic> json, List<String> fields) {
+    for (final field in fields) {
+      final value = json[field];
+      if (value is String && value.trim().isNotEmpty) return value.trim();
+    }
+    return '';
   }
 
   static List<String> _tags(Object? value) =>
