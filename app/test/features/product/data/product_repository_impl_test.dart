@@ -3,14 +3,19 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:nutriscan/features/allergen_check/data/repositories/allergen_repository_impl.dart';
+import 'package:nutriscan/features/allergen_check/domain/entities/allergen_check_result.dart';
+import 'package:nutriscan/features/allergen_check/domain/usecases/check_product_allergens.dart';
 import 'package:nutriscan/features/product/data/datasources/local/product_database.dart';
 import 'package:nutriscan/features/product/data/datasources/local/product_local_datasource.dart';
 import 'package:nutriscan/features/product/data/datasources/remote/open_food_facts_datasource.dart';
 import 'package:nutriscan/features/product/data/repositories/product_repository_impl.dart';
 import 'package:nutriscan/features/product/domain/entities/product.dart';
+import 'package:nutriscan/features/profile/domain/entities/user_profile.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../../account/fakes/fake_account_repository.dart';
+import '../../profile/fakes/fake_profile_repository.dart';
 import '../fakes/fake_shared_product_datasource.dart';
 
 const _barcode = '7891000100103';
@@ -169,14 +174,45 @@ void main() {
       },
     );
 
-    test('completa o produto da API que veio sem ingredientes', () async {
-      shared.stored[_barcode] = typed;
+    test(
+      'fallback preserva as tags das duas fontes inclusive no cache',
+      () async {
+        shared.stored[_barcode] = const Product(
+          barcode: _barcode,
+          ingredientsText: 'Arroz',
+          traceTags: ['en:soybeans'],
+        );
 
-      final product = await repository(() async => _found(lang: 'fr'))
-          .findByBarcode(_barcode);
+        final product = await repository(() async => _found(lang: 'fr'))
+            .findByBarcode(_barcode);
 
-      expect(product!.ingredientsText, typed.ingredientsText);
-    });
+        final cached = await repository(
+          notFound,
+          online: false,
+        ).findByBarcode(_barcode);
+        final check = CheckProductAllergens(
+          FakeProfileRepository(
+            profile: UserProfile(
+              allergies: [
+                fakeDefaultAllergies.firstWhere(
+                  (a) => a.code == 'milk_protein',
+                ),
+              ],
+            ),
+          ),
+          AllergenRepositoryImpl(),
+        );
+        for (final entry in [product!, cached!]) {
+          expect(entry.ingredientsText, 'Arroz');
+          expect(entry.allergenTags, ['en:milk']);
+          expect(entry.traceTags, ['en:soybeans']);
+          expect(
+            (await check(entry)).status,
+            AllergenCheckStatus.containsAllergen,
+          );
+        }
+      },
+    );
 
     test(
       'mantém o resultado da API quando a base colaborativa falha',
@@ -188,6 +224,45 @@ void main() {
 
         expect(product!.name, 'Leite Condensado');
         expect(product.ingredientsText, '');
+      },
+    );
+
+    test(
+      'revalidação preserva tags até receber dados completos do OFF',
+      () async {
+        final first = await repository(() async => _found(lang: 'fr'))
+            .findByBarcode(_barcode);
+        expect(first!.allergenTags, ['en:milk']);
+        shared.stored[_barcode] = const Product(
+          barcode: _barcode,
+          ingredientsText: 'Arroz',
+        );
+        final retry = await repository(() async => http.Response('', 503))
+            .findByBarcode(_barcode);
+        expect(retry!.allergenTags, ['en:milk']);
+        final offline = repository(notFound, online: false);
+        expect((await offline.findByBarcode(_barcode))!.allergenTags, [
+          'en:milk',
+        ]);
+
+        await database.update('products', {
+          'updated_at': '2000-01-01T00:00:00Z',
+        });
+        final partial = await repository(
+          () async => http.Response(
+            '{"status":1,"product":{"lang":"pt","ingredients_text":"Arroz"}}',
+            200,
+          ),
+        ).findByBarcode(_barcode);
+        expect(partial!.allergenTags, ['en:milk']);
+        final updated = await repository(
+          () async => http.Response(
+            '{"status":1,"product":{"lang":"pt","ingredients_text":"Arroz","allergens_tags":[],"traces_tags":[]}}',
+            200,
+          ),
+        ).findByBarcode(_barcode);
+        expect(updated!.allergenTags, isEmpty);
+        expect((await offline.findByBarcode(_barcode))!.allergenTags, isEmpty);
       },
     );
 
@@ -213,13 +288,16 @@ void main() {
         final contributing = repository(notFound);
         await contributing.contribute(typed);
         await contributing.syncContributions();
+        await database.update('products', {
+          'updated_at': '2000-01-01T00:00:00Z',
+        });
         final cached = await repository(
-          notFound,
-          online: false,
+          () async => _found(ingredientsPt: 'Arroz'),
         ).findByBarcode(_barcode);
 
         expect(shared.stored, isEmpty);
         expect(cached!.ingredientsText, typed.ingredientsText);
+        expect(requests, 0);
 
         account.userId = 'user-1';
         await contributing.syncContributions();

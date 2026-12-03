@@ -24,7 +24,11 @@ class ProductLocalDataSource {
     }
   }
 
-  Future<Product?> findByBarcode(String barcode) async {
+  Future<Product?> findByBarcode(String barcode) async =>
+      (await findCachedByBarcode(barcode))?.product;
+
+  Future<({Product product, DateTime? updatedAt, bool pendingShare})?>
+  findCachedByBarcode(String barcode) async {
     final db = await _db;
     final rows = await db.query(
       'products',
@@ -36,15 +40,24 @@ class ProductLocalDataSource {
       'findByBarcode($barcode): ${rows.firstOrNull ?? 'sem cache'}',
       name: 'ProductLocalDataSource',
     );
-    return rows.isEmpty ? null : ProductModel.fromMap(rows.first);
+    if (rows.isEmpty) return null;
+    return (
+      product: ProductModel.fromMap(rows.first),
+      pendingShare: rows.first['pending_share'] == 1,
+      updatedAt: DateTime.tryParse(rows.first['updated_at'] as String),
+    );
   }
 
-  Future<void> save(Product product, {bool pendingShare = false}) async {
+  Future<void> save(
+    Product product, {
+    DateTime? updatedAt,
+    bool pendingShare = false,
+  }) async {
     final db = await _db;
     await db.insert('products', {
       ...ProductModel.toMap(product),
       'pending_share': pendingShare ? 1 : 0,
-      'updated_at': DateTime.now().toIso8601String(),
+      'updated_at': (updatedAt ?? DateTime.now()).toIso8601String(),
     }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
