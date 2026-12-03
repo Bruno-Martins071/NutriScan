@@ -18,6 +18,7 @@ class ProductRepositoryImpl implements ProductRepository {
     Future<bool> Function()? isOnline,
   }) : _isOnline = isOnline ?? (() => ConnectivityStatus.isOnline);
 
+  static const _cacheLifetime = Duration(days: 1);
   static const Duration _shareTimeout = Duration(seconds: 5);
 
   final ProductLocalDataSource _localDataSource;
@@ -29,14 +30,30 @@ class ProductRepositoryImpl implements ProductRepository {
   @override
   Future<Product?> findByBarcode(String barcode) async {
     final cached = await _localDataSource.findByBarcode(barcode);
-    if (cached != null && _hasIngredients(cached)) return cached;
-    if (!await _isOnline()) return cached;
+    final previous = cached?.product;
+    final updatedAt = cached?.updatedAt;
+    if (previous != null &&
+        _hasIngredients(previous) &&
+        updatedAt != null &&
+        DateTime.now().difference(updatedAt) < _cacheLifetime) {
+      return previous;
+    }
+    if (!await _isOnline()) return previous;
 
-    final fetched = await _fetch(barcode);
-    if (fetched == null) return cached;
+    final (fetched, canReplace) = await _fetch(barcode);
+    if (fetched == null) return previous;
 
-    await _localDataSource.save(fetched);
-    return fetched;
+    final product = previous == null || canReplace
+        ? fetched
+        : _combine(previous, fetched);
+    // A consulta inconclusiva n?o renova o prazo de revalida??o.
+    await _localDataSource.save(
+      product,
+      updatedAt: canReplace || previous == null
+          ? null
+          : updatedAt ?? DateTime.fromMillisecondsSinceEpoch(0),
+    );
+    return product;
   }
 
   @override
@@ -45,18 +62,35 @@ class ProductRepositoryImpl implements ProductRepository {
     await _share(product);
   }
 
-  Future<Product?> _fetch(String barcode) async {
-    final official = await _guarded(
+  Future<(Product?, bool)> _fetch(String barcode) async {
+    final response = await _guarded(
       () => _remoteDataSource.findByBarcode(barcode),
       'Falha ao consultar o Open Food Facts',
     );
-    if (official != null && _hasIngredients(official)) return official;
+    final official = response?.product;
+    if (official != null && _hasIngredients(official)) {
+      return (official, response!.hasDeclaredTags);
+    }
 
     final shared = await _guarded(
       () => _sharedDataSource.findByBarcode(barcode),
       'Falha ao consultar a base colaborativa',
     );
-    return shared != null && _hasIngredients(shared) ? shared : official;
+    if (official == null) return (shared, false);
+    if (shared == null) return (official, false);
+    return (_combine(official, shared), false);
+  }
+
+  Product _combine(Product official, Product shared) {
+    final source = _hasIngredients(shared) ? shared : official;
+    return Product(
+      barcode: source.barcode,
+      name: source.name,
+      brand: source.brand,
+      ingredientsText: source.ingredientsText,
+      allergenTags: {...official.allergenTags, ...shared.allergenTags}.toList(),
+      traceTags: {...official.traceTags, ...shared.traceTags}.toList(),
+    );
   }
 
   Future<void> _share(Product product) async {
