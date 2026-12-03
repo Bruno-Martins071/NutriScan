@@ -226,6 +226,49 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(result?.name, 'Júlia');
+    expect(result?.email, '');
     expect(result?.avatarColorIndex, 2);
+  });
+
+  testWidgets('painel do nome recusa e-mail inválido e devolve o válido', (
+    tester,
+  ) async {
+    ProfileIdentity? result;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () async {
+                result = await showProfileIdentitySheet(
+                  context,
+                  name: 'Ana',
+                  avatarColorIndex: 0,
+                );
+              },
+              child: const Text('Abrir'),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Abrir'));
+    await tester.pumpAndSettle();
+    final emailField = find.widgetWithText(TextField, 'E-mail');
+    final saveButton = find.widgetWithText(FilledButton, 'Salvar');
+
+    await tester.enterText(emailField, 'ana@');
+    await tester.ensureVisible(saveButton);
+    await tester.tap(saveButton);
+    await tester.pumpAndSettle();
+    expect(find.text('Digite um e-mail válido.'), findsOneWidget);
+    expect(result, isNull);
+
+    await tester.enterText(emailField, 'ana@email.com');
+    await tester.ensureVisible(saveButton);
+    await tester.tap(saveButton);
+    await tester.pumpAndSettle();
+    expect(result?.email, 'ana@email.com');
   });
 }

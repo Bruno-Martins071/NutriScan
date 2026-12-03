@@ -11,7 +11,11 @@ abstract final class AppRoutes {
   static const String history = '/history';
 
   static Map<String, WidgetBuilder> get routes => {
-    home: (_) => HomePage(repository: AppDependencies.profileRepository),
+    home: (_) => HomePage(
+      repository: AppDependencies.profileRepository,
+      checkBarcode: AppDependencies.checkBarcodeAllergens.call,
+      submitIngredients: AppDependencies.contributeProductIngredients.call,
+    ),
     profile: (_) => ProfilePage(repository: AppDependencies.profileRepository),
     history: (_) => HistoryPage(repository: AppDependencies.historyRepository),
   };

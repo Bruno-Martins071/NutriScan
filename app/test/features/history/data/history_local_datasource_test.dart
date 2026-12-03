@@ -54,7 +54,11 @@ void main() {
 
   test('apaga e restaura com o mesmo id', () async {
     final saved = await dataSource.addEntry(
-      entryAt('Granola', DateTime(2026, 11, 25, 18, 5), HistoryVerdict.attention),
+      entryAt(
+        'Granola',
+        DateTime(2026, 11, 25, 18, 5),
+        HistoryVerdict.attention,
+      ),
     );
 
     await dataSource.deleteEntry(saved.id!);

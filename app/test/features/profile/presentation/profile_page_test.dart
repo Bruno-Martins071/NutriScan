@@ -35,7 +35,7 @@ void main() {
 
     expect(find.text('Monte seu perfil'), findsOneWidget);
     expect(
-      find.text('Fica só neste aparelho. Nada vai para servidores.'),
+      find.textContaining('Suas alergias ficam só neste aparelho.'),
       findsOneWidget,
     );
     expect(find.text('Toque para informar'), findsOneWidget);

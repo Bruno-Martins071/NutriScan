@@ -7,6 +7,7 @@ class ProfileState {
     this.status = ProfileStatus.loading,
     this.profileId,
     this.name = '',
+    this.email = '',
     this.avatarColorIndex = 0,
     this.warnAboutTraces = true,
     this.defaultAllergies = const [],
@@ -18,6 +19,7 @@ class ProfileState {
   final ProfileStatus status;
   final int? profileId;
   final String name;
+  final String email;
   final int avatarColorIndex;
   final bool warnAboutTraces;
   final List<Allergy> defaultAllergies;
@@ -56,6 +58,7 @@ class ProfileState {
     ProfileStatus? status,
     int? profileId,
     String? name,
+    String? email,
     int? avatarColorIndex,
     bool? warnAboutTraces,
     List<Allergy>? defaultAllergies,
@@ -67,6 +70,7 @@ class ProfileState {
       status: status ?? this.status,
       profileId: profileId ?? this.profileId,
       name: name ?? this.name,
+      email: email ?? this.email,
       avatarColorIndex: avatarColorIndex ?? this.avatarColorIndex,
       warnAboutTraces: warnAboutTraces ?? this.warnAboutTraces,
       defaultAllergies: defaultAllergies ?? this.defaultAllergies,

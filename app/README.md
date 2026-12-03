@@ -30,6 +30,29 @@ A tela inicial abre a câmera traseira. Na primeira execução o sistema pede
 permissão de câmera; se ela for negada, a tela mostra o fundo do protótipo no
 lugar da pré-visualização. No navegador a câmera só funciona em `localhost` ou HTTPS.
 
+### Firebase
+
+O app usa o Firebase para a conta do usuário (Authentication) e para a base
+colaborativa de produtos (Cloud Firestore). O perfil com as alergias, o
+histórico e o cache de produtos continuam só no aparelho.
+
+O app já está ligado ao projeto Firebase `nutriscan-d686a`: a configuração fica
+em `lib/firebase_options.dart`, `android/app/google-services.json` e
+`ios/Runner/GoogleService-Info.plist`, e não é preciso configurar nada para
+rodar. Se o Firebase não inicializar (sem internet ou plataforma sem
+configuração, como macOS e Windows), o app segue só com os dados locais.
+
+No console, o projeto usa o provedor **Anônimo** do Authentication e as regras
+de [`firestore.rules`](firestore.rules) no Firestore. Para apontar o app para
+outro projeto, rode `flutterfire configure` na pasta `app`.
+
+Dados gravados no Firestore:
+
+- `users/{uid}`: nome e e-mail informados no perfil.
+- `products/{código de barras}`: nome, marca e ingredientes digitados por um
+  usuário quando o produto não existe no Open Food Facts, com o `uid` de quem
+  contribuiu.
+
 ### Verificações
 
 ```bash

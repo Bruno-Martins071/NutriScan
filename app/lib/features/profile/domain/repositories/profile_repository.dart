@@ -10,4 +10,6 @@ abstract interface class ProfileRepository {
   Future<UserProfile?> getProfile();
 
   Future<UserProfile> saveProfile(UserProfile profile);
+
+  Future<void> syncAccount();
 }

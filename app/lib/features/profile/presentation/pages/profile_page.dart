@@ -51,11 +51,13 @@ class _ProfilePageState extends State<ProfilePage> {
     final identity = await showProfileIdentitySheet(
       context,
       name: state.name,
+      email: state.email,
       avatarColorIndex: state.avatarColorIndex,
     );
     if (identity == null) return;
     _controller.updateIdentity(
       name: identity.name,
+      email: identity.email,
       avatarColorIndex: identity.avatarColorIndex,
     );
   }
@@ -131,7 +133,9 @@ class _ProfilePageState extends State<ProfilePage> {
               children: [
                 const InfoBanner(
                   icon: Icons.lock_rounded,
-                  message: 'Fica só neste aparelho. Nada vai para servidores.',
+                  message:
+                      'Suas alergias ficam só neste aparelho. '
+                      'Nome e e-mail identificam a sua conta.',
                 ),
                 const SizedBox(height: 16),
                 SectionCard(
@@ -145,6 +149,7 @@ class _ProfilePageState extends State<ProfilePage> {
                       const SizedBox(height: 16),
                       ProfileIdentityTile(
                         name: state.name,
+                        email: state.email,
                         initial: state.initial,
                         avatarColor: _avatarColor(state.avatarColorIndex),
                         onTap: _editIdentity,

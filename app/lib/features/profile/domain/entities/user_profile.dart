@@ -4,6 +4,7 @@ class UserProfile {
   const UserProfile({
     this.id,
     this.name = '',
+    this.email = '',
     this.avatarColorIndex = 0,
     this.warnAboutTraces = true,
     this.allergies = const [],
@@ -11,6 +12,7 @@ class UserProfile {
 
   final int? id;
   final String name;
+  final String email;
   final int avatarColorIndex;
   final bool warnAboutTraces;
   final List<Allergy> allergies;
@@ -30,6 +32,7 @@ class UserProfile {
   UserProfile copyWith({
     int? id,
     String? name,
+    String? email,
     int? avatarColorIndex,
     bool? warnAboutTraces,
     List<Allergy>? allergies,
@@ -37,6 +40,7 @@ class UserProfile {
     return UserProfile(
       id: id ?? this.id,
       name: name ?? this.name,
+      email: email ?? this.email,
       avatarColorIndex: avatarColorIndex ?? this.avatarColorIndex,
       warnAboutTraces: warnAboutTraces ?? this.warnAboutTraces,
       allergies: allergies ?? this.allergies,

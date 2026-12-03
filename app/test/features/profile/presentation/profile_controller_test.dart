@@ -91,7 +91,11 @@ void main() {
     await controller.load();
 
     controller
-      ..updateIdentity(name: ' Ana ', avatarColorIndex: 3)
+      ..updateIdentity(
+        name: ' Ana ',
+        email: ' ana@email.com ',
+        avatarColorIndex: 3,
+      )
       ..toggleAllergy(1)
       ..setWarnAboutTraces(false);
     controller.addCustomRestriction('Corante amarelo');

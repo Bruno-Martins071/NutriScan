@@ -5,11 +5,12 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/user_avatar.dart';
 
-typedef ProfileIdentity = ({String name, int avatarColorIndex});
+typedef ProfileIdentity = ({String name, String email, int avatarColorIndex});
 
 Future<ProfileIdentity?> showProfileIdentitySheet(
   BuildContext context, {
   required String name,
+  String email = '',
   required int avatarColorIndex,
 }) {
   return showModalBottomSheet<ProfileIdentity>(
@@ -24,6 +25,7 @@ Future<ProfileIdentity?> showProfileIdentitySheet(
       data: AppTheme.light,
       child: ProfileIdentitySheet(
         initialName: name,
+        initialEmail: email,
         initialAvatarColorIndex: avatarColorIndex,
       ),
     ),
@@ -34,10 +36,12 @@ class ProfileIdentitySheet extends StatefulWidget {
   const ProfileIdentitySheet({
     super.key,
     required this.initialName,
+    this.initialEmail = '',
     required this.initialAvatarColorIndex,
   });
 
   final String initialName;
+  final String initialEmail;
   final int initialAvatarColorIndex;
 
   @override
@@ -48,11 +52,19 @@ class _ProfileIdentitySheetState extends State<ProfileIdentitySheet> {
   late final TextEditingController _nameController = TextEditingController(
     text: widget.initialName,
   );
+  late final TextEditingController _emailController = TextEditingController(
+    text: widget.initialEmail,
+  );
   late int _avatarColorIndex = widget.initialAvatarColorIndex;
+  String? _emailError;
+
+  static const String _invalidEmailMessage = 'Digite um e-mail válido.';
+  static final RegExp _emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
 
   @override
   void dispose() {
     _nameController.dispose();
+    _emailController.dispose();
     super.dispose();
   }
 
@@ -62,10 +74,35 @@ class _ProfileIdentitySheetState extends State<ProfileIdentitySheet> {
   }
 
   void _save() {
+    final email = _emailController.text.trim();
+    if (email.isNotEmpty && !_emailPattern.hasMatch(email)) {
+      setState(() => _emailError = _invalidEmailMessage);
+      return;
+    }
+
     Navigator.of(context).pop<ProfileIdentity>((
       name: _nameController.text.trim(),
+      email: email,
       avatarColorIndex: _avatarColorIndex,
     ));
+  }
+
+  InputDecoration _fieldDecoration(String label, {String? errorText}) {
+    return InputDecoration(
+      labelText: label,
+      errorText: errorText,
+      counterText: '',
+      floatingLabelStyle: const TextStyle(color: AppColors.brandStrong),
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(20)),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(20),
+        borderSide: const BorderSide(color: AppColors.lightBorder),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(20),
+        borderSide: const BorderSide(color: AppColors.brandStrong, width: 2),
+      ),
+    );
   }
 
   @override
@@ -88,56 +125,58 @@ class _ProfileIdentitySheetState extends State<ProfileIdentitySheet> {
             ),
             const SizedBox(height: 6),
             const Text(
-              'O nome aparece na câmera e no histórico. Fica só no aparelho.',
+              'O nome aparece na câmera e no histórico. '
+              'Nome e e-mail identificam a sua conta.',
               style: AppTextStyles.sectionSubtitle,
             ),
-            const SizedBox(height: 20),
-            Wrap(
-              alignment: WrapAlignment.center,
-              spacing: 12,
-              runSpacing: 12,
-              children: [
-                for (
-                  var index = 0;
-                  index < AppColors.avatarColors.length;
-                  index++
-                )
-                  _AvatarColorOption(
-                    initial: _initial,
-                    color: AppColors.avatarColors[index],
-                    isSelected: index == _avatarColorIndex,
-                    onTap: () => setState(() => _avatarColorIndex = index),
-                  ),
-              ],
+            const SizedBox(height: 16),
+            Center(
+              child: Padding(
+                padding: const EdgeInsets.all(4),
+                child: Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: 14,
+                  runSpacing: 14,
+                  children: [
+                    for (
+                      var index = 0;
+                      index < AppColors.avatarColors.length;
+                      index++
+                    )
+                      _AvatarColorOption(
+                        initial: _initial,
+                        color: AppColors.avatarColors[index],
+                        isSelected: index == _avatarColorIndex,
+                        onTap: () => setState(() => _avatarColorIndex = index),
+                      ),
+                  ],
+                ),
+              ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 16),
             TextField(
               controller: _nameController,
               autofocus: true,
               maxLength: 40,
               textCapitalization: TextCapitalization.words,
-              textInputAction: TextInputAction.done,
+              textInputAction: TextInputAction.next,
               style: AppTextStyles.lightBody.copyWith(fontSize: 18),
               onChanged: (_) => setState(() {}),
+              decoration: _fieldDecoration('Nome'),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _emailController,
+              maxLength: 80,
+              keyboardType: TextInputType.emailAddress,
+              autocorrect: false,
+              textInputAction: TextInputAction.done,
+              style: AppTextStyles.lightBody.copyWith(fontSize: 18),
+              onChanged: (_) {
+                if (_emailError != null) setState(() => _emailError = null);
+              },
               onSubmitted: (_) => _save(),
-              decoration: InputDecoration(
-                labelText: 'Nome',
-                counterText: '',
-                floatingLabelStyle: const TextStyle(
-                  color: AppColors.brandStrong,
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(20),
-                  borderSide: const BorderSide(color: AppColors.lightBorder),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(20),
-                  borderSide: const BorderSide(
-                    color: AppColors.brandStrong,
-                    width: 2,
-                  ),
-                ),
-              ),
+              decoration: _fieldDecoration('E-mail', errorText: _emailError),
             ),
             const SizedBox(height: 12),
             const Text(
@@ -213,19 +252,20 @@ class _AvatarColorOption extends StatelessWidget {
       label: 'Cor do avatar',
       child: GestureDetector(
         onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.all(3),
+        child: DecoratedBox(
+          position: DecorationPosition.foreground,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             border: Border.all(
               color: isSelected ? AppColors.lightText : Colors.transparent,
               width: 2.5,
+              strokeAlign: BorderSide.strokeAlignOutside,
             ),
           ),
           child: UserAvatar(
             initial: initial.isEmpty ? 'A' : initial,
             color: color,
-            size: 52,
+            size: 48,
           ),
         ),
       ),
